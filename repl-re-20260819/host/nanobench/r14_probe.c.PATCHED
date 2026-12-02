@@ -1,0 +1,145 @@
+/*
+ * r14_probe.c — determine which CBox owns a given R14 physical address.
+ * 
+ * mmaps /dev/nb_r14 to get userspace access to the nanoBench R14 buffer,
+ * then uses clflush+load + perf_event_open CBox counters to measure which
+ * CBox shows the highest LLC_LOOKUP count.
+ *
+ * Usage: sudo ./r14_probe <r14_byte_offset>
+ * Output: one integer — the argmax CBox index (0-13).
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <stdint.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <sys/mman.h>
+#include <sys/ioctl.h>
+#include <sys/syscall.h>
+#include <unistd.h>
+#include <linux/perf_event.h>
+#include <emmintrin.h>
+
+#define NCBOX   14
+#define NITER   200000
+
+static long perf_event_open_sys(struct perf_event_attr *attr, pid_t pid,
+                                int cpu, int group_fd, unsigned long flags)
+{
+    return syscall(__NR_perf_event_open, attr, pid, cpu, group_fd, flags);
+}
+
+int main(int argc, char **argv)
+{
+    if (argc < 2) {
+        fprintf(stderr, "Usage: %s <r14_byte_offset>\n", argv[0]);
+        return 1;
+    }
+    unsigned long offset = strtoul(argv[1], NULL, 0);
+
+    /* ---- 1. mmap R14 ---- */
+    int r14_fd = open("/dev/nb_r14", O_RDONLY);
+    if (r14_fd < 0) {
+        perror("open /dev/nb_r14");
+        return 1;
+    }
+
+    /* Determine R14 size from the region size info */
+    /* The R14 is organized in KMALLOC_MAX (4MB) segments. We'll mmap
+     * just the segment containing the offset. */
+    size_t r14_bytes = 4UL * 1024 * 1024;  /* KMALLOC_MAX = 4 MB */
+    size_t seg = offset / r14_bytes;
+    size_t off_in_seg = offset % r14_bytes;
+
+    void *r14 = mmap(NULL, r14_bytes, PROT_READ, MAP_SHARED, r14_fd,
+                     (off_t)(seg * r14_bytes));
+    if (r14 == MAP_FAILED) {
+        perror("mmap /dev/nb_r14");
+        close(r14_fd);
+        return 1;
+    }
+    volatile uint8_t *target = (volatile uint8_t *)r14 + off_in_seg;
+
+    /* ---- 2. Open all 14 CBox PMU FDs ---- */
+    int fds[NCBOX];
+    for (int i = 0; i < NCBOX; i++) {
+        char path[128];
+        snprintf(path, sizeof(path),
+                 "/sys/bus/event_source/devices/uncore_cbox_%d/type", i);
+        FILE *f = fopen(path, "r");
+        if (!f) {
+            fprintf(stderr, "cannot open %s\n", path);
+            munmap(r14, r14_bytes);
+            close(r14_fd);
+            return 1;
+        }
+        uint32_t type;
+        fscanf(f, "%u", &type);
+        fclose(f);
+
+        struct perf_event_attr attr;
+        memset(&attr, 0, sizeof(attr));
+        attr.type = type;
+        attr.size = sizeof(attr);
+        attr.config = 0x1134;        /* event=0x34, umask=0x11 */
+        attr.config1 = 0x3e0000;     /* filter_state=0x1f */
+        attr.disabled = 1;
+
+        long fd = perf_event_open_sys(&attr, -1, 0, -1, 0);
+        if (fd < 0) {
+            fprintf(stderr, "perf_event_open CBox %d: %s\n",
+                    i, strerror(errno));
+            return 1;
+        }
+        fds[i] = (int)fd;
+    }
+
+    /* ---- 3. Reset + enable all FDs ---- */
+    for (int i = 0; i < NCBOX; i++) {
+        ioctl(fds[i], PERF_EVENT_IOC_RESET, 0);
+        ioctl(fds[i], PERF_EVENT_IOC_ENABLE, 0);
+    }
+
+    /* ---- 4. Run flushload loop directly on R14 address ---- */
+    uint64_t sum = 0;
+    for (uint64_t i = 0; i < NITER; i++) {
+        _mm_clflush((const void *)target);
+        _mm_mfence();
+        sum += *target;
+        _mm_lfence();
+    }
+    /* Prevent compiler from optimizing out the loop */
+    volatile uint64_t guard = sum;
+    (void)guard;
+
+    /* ---- 5. Disable + read all FDs ---- */
+    uint64_t counts[NCBOX];
+    uint64_t total = 0;
+    int max_cbox = -1;
+    uint64_t max_val = 0;
+
+    for (int i = 0; i < NCBOX; i++) {
+        ioctl(fds[i], PERF_EVENT_IOC_DISABLE, 0);
+        uint64_t v = 0;
+        if (read(fds[i], &v, sizeof(v)) == (ssize_t)sizeof(v))
+            counts[i] = v;
+        else
+            counts[i] = 0;
+        total += counts[i];
+        if (counts[i] > max_val) {
+            max_val = counts[i];
+            max_cbox = i;
+        }
+        close(fds[i]);
+    }
+
+    /* ---- 6. Output ---- */
+    printf("argmax=CBox_%d total=%lu\n", max_cbox, (unsigned long)total);
+    for (int i = 0; i < NCBOX; i++)
+        printf("  CBox_%d: %lu\n", i, (unsigned long)counts[i]);
+
+    munmap(r14, r14_bytes);
+    close(r14_fd);
+    return 0;
+}

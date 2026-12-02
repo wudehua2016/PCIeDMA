@@ -1,0 +1,166 @@
+#!/usr/bin/env python3.8
+"""P6: Age Transition experiment for BDX L3 cache.
+
+Measures insertion age, hit promotion, and victim selection by
+repeatedly accessing cache blocks and tracking their L3_HIT/MISS
+behavior through the age graph.
+"""
+
+import argparse
+import os
+import sys
+import json
+
+def main():
+   parser = argparse.ArgumentParser()
+   parser.add_argument("-output", default='ageTransition.html')
+   parser.add_argument("-logLevel", default='INFO')
+   args = parser.parse_args()
+
+   sys.path.insert(0, '/home/riscv/nanoBench/tools/CacheAnalyzer')
+   sys.path.insert(0, '/home/riscv/nanoBench/tools/CPUID')
+
+   import logging
+   logging.basicConfig(stream=sys.stdout, format='%(message)s',
+                       level=logging.getLevelName(args.logLevel))
+   log = logging.getLogger(__name__)
+
+   from cacheLib import (getCacheInfo, getAgesOfBlocks, runCacheExperiment)
+
+   assoc = getCacheInfo(3).assoc
+   log.info('L3 associativity: %d' % assoc)
+
+   # Experiment 1: Insertion age
+   # Load a single block, then load assoc-1 fresh blocks, then probe original
+   # block to see if it survived. If not, insertion age = 0 (immediately victim).
+   # If yes, repeat with assoc fresh blocks — the original block should be
+   # evicted when assoc fresh blocks are loaded.
+   log.info('')
+   log.info('=== EXPERIMENT 1: INSERTION AGE ===')
+   log.info('Load B0, then N fresh blocks, then probe B0.')
+   log.info('B0 survives N fresh = insertion age <= (assoc-1-N)')
+   log.info('')
+
+   for nFresh in range(1, assoc + 1):
+      freshBlocks = ' '.join('B' + str(i) for i in range(1, nFresh + 1))
+      seq = 'B0 ' + freshBlocks + ' B0?'
+      nb = runCacheExperiment(3, seq, cacheSets='100', cBox=0, cSlice=0,
+                              clearHL=False, loop=1, wbinvd=True,
+                              nMeasurements=15, agg='med')
+      survived = nb['L3_HIT'] > 0.5
+      log.info('  nFresh=%2d  B0 survived: %s  (L3_HIT=%.2f)'
+               % (nFresh, 'YES' if survived else 'NO', nb['L3_HIT']))
+      if not survived:
+         insertion_age = nFresh - 1
+         log.info('  -> B0 insertion age = %d (evicted after %d fresh blocks)'
+                  % (insertion_age, nFresh))
+         break
+
+   # Experiment 2: Hit Promotion
+   # Load assoc blocks (fill cache), then hit B0 once, then load 1 fresh block.
+   # If B0 survives after the hit, it was promoted above the fresh block.
+   log.info('')
+   log.info('=== EXPERIMENT 2: HIT PROMOTION ===')
+   log.info('Fill cache (assoc blocks), hit B0 N times, insert 1 fresh, probe B0.')
+   log.info('')
+
+   fillSeq = ' '.join('B' + str(i) for i in range(assoc))
+   for nHits in range(1, 6):
+      hitSeq = ' '.join('B0?' for _ in range(nHits))
+      seq = fillSeq + ' ' + hitSeq + ' B' + str(assoc) + ' B0?'
+      nb = runCacheExperiment(3, seq, cacheSets='100', cBox=0, cSlice=0,
+                              clearHL=False, loop=1, wbinvd=True,
+                              nMeasurements=15, agg='med')
+      survived = nb['L3_HIT'] > 0.5
+      log.info('  nHits=%d  B0 survived: %s  (L3_HIT=%.2f)'
+               % (nHits, 'YES' if survived else 'NO', nb['L3_HIT']))
+
+   # Experiment 3: Victim selection
+   # Fill cache, then insert 1 fresh block. Check which of the original
+   # blocks was evicted (by probing each).
+   log.info('')
+   log.info('=== EXPERIMENT 3: VICTIM SELECTION ===')
+   log.info('Fill cache, insert 1 fresh, probe each original block.')
+   log.info('The evicted block = the one with L3_MISS.')
+   log.info('')
+
+   # Use a subsequence: load all assoc blocks, add 1 fresh, probe all originals
+   fillSeq = ' '.join('B' + str(i) for i in range(assoc))
+   insertFresh = ' B' + str(assoc)
+   probes = ' '.join('B' + str(i) + '?' for i in range(assoc))
+   seq = fillSeq + insertFresh + ' ' + probes
+   nb = runCacheExperiment(3, seq, cacheSets='100', cBox=0, cSlice=0,
+                           clearHL=False, loop=1, wbinvd=True,
+                           nMeasurements=15, agg='med')
+
+   # Count hits vs misses for each block
+   # The nb dict has per-event totals — we need to run individual sequences
+   # to identify which specific block was evicted
+   victims = []
+   for i in range(assoc):
+      seq = fillSeq + insertFresh + ' B' + str(i) + '?'
+      nb = runCacheExperiment(3, seq, cacheSets='100', cBox=0, cSlice=0,
+                              clearHL=False, loop=1, wbinvd=True,
+                              nMeasurements=15, agg='med')
+      hit = nb['L3_HIT'] > 0.5
+      if not hit:
+         victims.append(i)
+         log.info('  Block B%d: EVICTED (L3_HIT=%.2f)' % (i, nb['L3_HIT']))
+      # Only report first 3 misses for brevity
+      if len(victims) >= 3:
+         log.info('  ... (first %d victims found, stopping probe)' % len(victims))
+         break
+
+   if victims:
+      log.info('  Victim(s): B%s' % ', B'.join(str(v) for v in victims))
+   else:
+      log.info('  No victim identified (all blocks survived)')
+
+   # Experiment 4: Age graph via cacheGraph
+   log.info('')
+   log.info('=== EXPERIMENT 4: FULL AGE GRAPH ===')
+   log.info('Using getAgesOfBlocks for complete age transition map.')
+   log.info('')
+
+   blocks = ['I0']
+   seq = '<wbinvd> ' + ' '.join('I0?'*(assoc+2))
+   ages, nbDict = getAgesOfBlocks(blocks, 3, seq, initSeq='',
+                                  cacheSets='100', cBox=0, cSlice=0,
+                                  clearHL=False, wbinvd=False,
+                                  returnNbResults=True,
+                                  maxAge=assoc, nMeasurements=20, agg='med')
+
+   log.info('Age graph for I0 (0 to %d fresh blocks):' % (assoc+1))
+   for b in blocks:
+      series = nbDict[b]  # list of measurement dicts, one per nFresh
+      events = set()
+      for nb in series:
+         events |= set(nb.keys())
+      for event in sorted(events):
+         if 'HIT' in event or 'MISS' in event:
+            vals = ['%d:%.1f' % (i, series[i].get(event, 0.0)) for i in range(len(series))]
+            log.info('  %s %s: %s' % (b, event, ' '.join(vals)))
+
+   # HTML output
+   html = [
+      '<html><head><title>Age Transition — BDX L3</title>',
+      '<style>body{font-family:monospace;margin:20px;}',
+      'table{border-collapse:collapse;margin:10px 0;}',
+      'td,th{border:1px solid #ccc;padding:4px 8px;text-align:center;}',
+      '.yes{background:#90EE90;}.no{background:#FFB6C1;}',
+      '</style></head><body>',
+      '<h3>Age Transition Experiment — BDX L3 (20-way)</h3>',
+      '<p><b>Insertion age:</b> estimated from Experiment 1</p>',
+      '<p><b>Hit promotion:</b> estimated from Experiment 2</p>',
+      '<p><b>Victim selection:</b> estimated from Experiment 3</p>',
+      '<p><b>Full age graph:</b> Experiment 4 (getAgesOfBlocks)</p>',
+      '<pre>' + open('/home/riscv/nanoBench/output/ageTransition_20260712.log').read()[-2000:] + '</pre>',
+      '</body></html>',
+   ]
+   with open(args.output, 'w') as f:
+      f.write('\n'.join(html))
+   log.info('Output: ' + args.output)
+
+
+if __name__ == '__main__':
+   main()
