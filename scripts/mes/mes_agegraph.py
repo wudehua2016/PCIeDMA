@@ -18,7 +18,7 @@
   mes_agegraph.py --phase age  --trials 30 --kmax 24
   mes_agegraph.py --phase promo --trials 20
 """
-import argparse, os, socket, time
+import argparse, os, random, socket, statistics, time
 
 MES = '/tmp/mes'
 HOST, PORT = '166.111.238.97', 9903
@@ -185,6 +185,43 @@ def phase_age(R, trials, kmax, r=0, tag=''):
     return data, curve
 
 
+def phase_occ(R, trials, ks, out):
+    """占用饱和扫描：每个 k 扫一遍全部候选，按「同刻配对」判据统计驻留行数与 T 缺失率。
+    配对差值 = rtt_X - rtt_C（C 是本次试验刚 prime 的参考行），<2.5 记为驻留。
+    探针不分配（已验证），所以全组扫描是非破坏性的。"""
+    print('=== 占用扫描  k=%s × %d ===' % (ks, trials))
+    rows = []
+    for k in ks:
+        res_l, tmiss = [], 0
+        for _ in range(trials):
+            R.trigger(k, 0)
+            time.sleep(R.delay)
+            allx = [T] + list(R.pool)
+            order = list(range(len(allx)))
+            random.shuffle(order)
+            res, tm = 0, 0
+            for i in order:
+                x = R.dma.probe(R.gb_p + allx[i])
+                c = R.dma.probe(R.gb_p + C)
+                hit = (x - c) < 2.5
+                if hit:
+                    res += 1
+                elif i == 0:
+                    tm += 1
+            res_l.append(res)
+            tmiss += tm
+        med = statistics.median(res_l)
+        rows.append((k, med, tmiss, trials))
+        print('  k=%2d  驻留中位=%4.1f/%d  T缺失 %d/%d  %s' % (
+            k, med, len(R.pool) + 1, tmiss, trials, res_l), flush=True)
+    with open(out, 'w') as f:
+        f.write('# k,resident_median,T_missing,N\n')
+        for r in rows:
+            f.write('%d,%s,%d,%d\n' % r)
+    print('写出', out, flush=True)
+    return rows
+
+
 def phase_victim(R, trials, k=20):
     """填满后谁是受害者：一次试验只扫一遍全组（探针不分配，可安全全扫）"""
     print('=== 受害者定位 k=%d × %d ===' % (k, trials))
@@ -225,11 +262,13 @@ def dump(path, data, header):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--phase', default='alloc',
-                    choices=['alloc', 'mes', 'age', 'promo', 'victim', 'sharp'])
+                    choices=['alloc', 'mes', 'age', 'promo', 'victim', 'sharp', 'occ'])
     ap.add_argument('--trials', type=int, default=20)
     ap.add_argument('--kmax', type=int, default=24)
     ap.add_argument('--out', default='/home/riscv/PCIeDMA/results')
     ap.add_argument('--pool-map', default='/home/riscv/PCIeDMA/results/cbox_400.csv')
+    ap.add_argument('--ks', default='0,5,10,12,14,15,16,17,18,20,22,25,28,30,35,40')
+    ap.add_argument('--kmin', type=int, default=13)
     a = ap.parse_args()
 
     pool, sl = load_pool(a.pool_map)
@@ -248,8 +287,9 @@ def main():
         d, curve = phase_age(R, a.trials, a.kmax)
         dump('%s/agegraph_age.csv' % a.out, d, 'age k=0..%d' % a.kmax)
     elif a.phase == 'sharp':
+        os.makedirs(a.out, exist_ok=True)
         # 在同一批次里交错测 r=0..3 × k=13..20，消除批次漂移后再算提升位移
-        KS = list(range(13, 21))
+        KS = list(range(a.kmin, a.kmax + 1))
         data = {(r, k): [] for r in range(4) for k in KS}
         for _ in range(a.trials):
             for r in range(4):
@@ -276,6 +316,9 @@ def main():
                 fo.write('# sharp scan r=%d\n' % r)
                 for k, h, n in curve[r]:
                     fo.write('%d,%d,%d\n' % (k, h, n))
+    elif a.phase == 'occ':
+        ks = [int(x) for x in a.ks.split(',')]
+        phase_occ(R, a.trials, ks, '%s/agegraph_occupancy.csv' % a.out)
     elif a.phase == 'victim':
         cnt = phase_victim(R, a.trials)
         with open('%s/agegraph_victim.csv' % a.out, 'w') as f:

@@ -1,5 +1,11 @@
 #!/usr/bin/env python3.8
-"""把 mes_agegraph.py 的 CSV 画成年龄图（三张：年龄曲线 / 命中提升 / 占用饱和）。"""
+"""把 mes_agegraph.py 的 CSV 画成年龄图（三张：年龄曲线 / 命中提升 / 占用饱和）。
+
+数据来源：
+  A  results/agegraph_age.csv          --phase age   (每试验一行: k,rttT,rttC,rttF,hit)
+  B  results/sharp24/agegraph_sharp_r*.csv  --phase sharp (同批次交错: k,hits,n)
+  C  results/agegraph_occupancy.csv    --phase occ   (k,resident_median,T_missing,N)
+"""
 import csv, os
 import matplotlib
 matplotlib.use('Agg')
@@ -8,7 +14,8 @@ import matplotlib.pyplot as plt
 RES = '/home/riscv/PCIeDMA/results'
 
 
-def load(path):
+def load_trials(path):
+    """每试验一行的 CSV → {k: (hits, n)}"""
     if not os.path.exists(path):
         return None
     d = {}
@@ -17,6 +24,20 @@ def load(path):
             continue
         d.setdefault(int(row['k']), []).append(int(row['hit']))
     return {k: (sum(v), len(v)) for k, v in d.items()}
+
+
+def load_hits(path):
+    """聚合好的 CSV（k,hits,n）→ {k: (hits, n)}"""
+    if not os.path.exists(path):
+        return None
+    d = {}
+    for ln in open(path):
+        if ln.startswith('#') or ln.startswith('k,'):
+            continue
+        p = ln.strip().split(',')
+        if len(p) == 3:
+            d[int(p[0])] = (int(p[1]), int(p[2]))
+    return d or None
 
 
 def load_occ(path):
@@ -55,38 +76,58 @@ def crossing(ks, p, level=0.5):
 
 
 def main():
-    age = load('%s/agegraph_age.csv' % RES)
-    promo = {r: load('%s/agegraph_promo_r%d.csv' % (RES, r)) for r in range(4)}
-    promo = {r: d for r, d in promo.items() if d}
+    age = load_trials('%s/agegraph_age.csv' % RES)
+    sharp = {r: load_hits('%s/sharp40/agegraph_sharp_r%d.csv' % (RES, r)) for r in range(4)}
+    sharp = {r: d for r, d in sharp.items() if d}
+    if not sharp:  # 回退到旧的 promo CSV
+        sharp = {r: load_trials('%s/agegraph_promo_r%d.csv' % (RES, r)) for r in range(4)}
+        sharp = {r: d for r, d in sharp.items() if d}
+        sharp_src = 'promo, older batch'
+    else:
+        sharp_src = 'same batch, interleaved'
 
-    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(17, 4.9))
+    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(17.5, 5.0))
 
-    # ---- A: 插入年龄曲线 ----
+    # ---- A: 插入年龄曲线（k 到 40）----
     if age:
         ks, p = draw_curve(ax1, age, 'T inserted, no prior hit', '#1f77b4')
         x = crossing(ks, p)
         if x:
             ax1.axvline(x, color='crimson', ls=':', lw=1.3)
-            ax1.annotate('50%% at k=%.1f' % x, (x + 0.25, 0.52), color='crimson', fontsize=9)
-        ax1.set_title('A. Insertion-age curve\n(survival vs subsequent insertions)', fontsize=10)
-        ax1.set_xlabel('k = single-pass insertions after T', fontsize=9.5)
+            ax1.annotate('50%% at k=%.1f' % x, (x + 0.6, 0.55), color='crimson', fontsize=9)
+        ax1.axvline(20, color='0.45', ls='--', lw=1.0, alpha=0.8)
+        ax1.annotate('k=20: pool wraps\n(insertions reuse lines)', (20.6, 0.62),
+                     color='0.35', fontsize=7.5, va='bottom')
+        ax1.set_xlim(-0.5, max(ks) + 1)
+        ax1.set_title('A. Insertion-age curve, k up to %d\n(survival vs subsequent insertions)' % max(ks),
+                      fontsize=10)
+        ax1.set_xlabel('k = insertion events after T', fontsize=9.5)
         ax1.set_ylabel('P(T still in LLC)', fontsize=9.5)
         ax1.legend(loc='lower left', fontsize=8.5)
         ax1.text(0.97, 0.95, 'per-trial refs: hit 94-96 / miss 98-101 cyc',
                  fontsize=7.5, color='0.4', ha='right', va='top', transform=ax1.transAxes)
 
-    # ---- B: 命中提升 ----
-    if promo:
+    # ---- B: 命中提升（同批次）----
+    if sharp:
         colors = {0: '#1f77b4', 1: '#2ca02c', 2: '#ff7f0e', 3: '#d62728'}
-        ax2.axvline(15.5, color='#1f77b4', ls='--', lw=0.9, alpha=0.5)
-        for r in sorted(promo):
-            ks, p = draw_curve(ax2, promo[r], 'r = %d' % r, colors[r], 'os^D'[r])
+        xs = {}
+        for r in sorted(sharp):
+            ks, p = draw_curve(ax2, sharp[r], 'r = %d' % r, colors[r], 'os^D'[r])
             x = crossing(ks, p)
+            xs[r] = x
             if x:
-                ax2.axvline(x, color=colors[r], ls=':', lw=1.1, alpha=0.8)
-                ax2.text(x, 0.06 + 0.055 * r, '%.1f' % x, color=colors[r],
-                         fontsize=8, rotation=90, ha='right')
-        ax2.set_title('B. Hit-promotion curves\n(r = hits on T before the flood)', fontsize=10)
+                ax2.axvline(x, color=colors[r], ls=':', lw=1.0, alpha=0.75)
+        if all(v is not None for v in xs.values()):
+            txt = '50%% crossings: ' + ' / '.join('%.1f' % xs[r] for r in sorted(xs))
+            txt += '\n(shift vs r=0: %s)' % ', '.join(
+                '%+.2f' % (xs[r] - xs[0]) for r in (1, 2, 3))
+            ax2.text(0.97, 0.62, txt, fontsize=8, ha='right', va='top',
+                     transform=ax2.transAxes,
+                     bbox=dict(fc='white', ec='0.8', alpha=0.9, pad=3))
+        allk = sorted(sharp[0])
+        ax2.set_xlim(-0.5, max(allk) + 1)
+        ax2.set_title('B. Hit-promotion curves\n(r = hits on T before the flood; %s)' % sharp_src,
+                      fontsize=10)
         ax2.set_xlabel('k = insertions after the promotion hits', fontsize=9.5)
         ax2.set_ylabel('P(T still in LLC)', fontsize=9.5)
         ax2.legend(title='promotion', loc='lower left', fontsize=8.5, title_fontsize=8)
@@ -101,6 +142,7 @@ def main():
         ax3.set_xlabel('k = insertions after T', fontsize=9.5)
         ax3.set_ylabel('resident lines (of 21 candidates)', fontsize=9.5, color='#6a3d9a')
         ax3.set_ylim(0, 21)
+        ax3.set_xlim(-0.5, max(x for x, _ in occ) + 1)
         ax3b = ax3.twinx()
         ax3b.bar([x for x, _ in tmiss], [y for _, y in tmiss], width=0.9,
                  color='#d62728', alpha=0.24, label='T missing (fraction)')
@@ -118,10 +160,13 @@ def main():
 
     fig.suptitle('Broadwell-EP L3 replacement: age graph measured with PCIe DMA (single-shot, per-trial references)',
                  fontsize=12)
-    fig.tight_layout(rect=[0, 0, 1, 0.93])
+    fig.tight_layout(rect=[0, 0, 1, 0.92])
     out = '%s/agegraph.png' % RES
     fig.savefig(out, dpi=150)
     print('wrote', out)
+    if age:
+        print('A: k=%d..%d, 50%% at %s' % (min(age), max(age),
+                                          ('%.2f' % crossing(sorted(age), [age[k][0] / age[k][1] for k in sorted(age)]))))
 
 
 if __name__ == '__main__':
