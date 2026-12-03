@@ -21,7 +21,7 @@ def load(path):
         if ln.startswith('#'):
             continue
         p = ln.strip().split(',')
-        if len(p) != 6:
+        if len(p) < 6 or not p[0].isdigit():
             continue
         N, idx, h = int(p[1]), int(p[2]), int(p[5])
         if idx < 0:

@@ -24,6 +24,7 @@ TRIALS=2000
 HIT=4
 DELAY=200000      # 填充与命中之间的 settle（cycles）；不加会把提升测成 0
 WBINVD=1          # 默认用 wbinvd 清场；--wbinvd 0 可退回只 clflush
+CONTROL=0         # 0=全部命中；2=同批交替（命中/不命中对照组）
 START=0
 
 usage() { sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; }
@@ -36,6 +37,7 @@ while [ $# -gt 0 ]; do
     --hit)    HIT=$2;    shift 2 ;;
     --delay)  DELAY=$2;  shift 2 ;;
     --wbinvd) WBINVD=$2; shift 2 ;;
+    --control) CONTROL=$2; shift 2 ;;
     --start)  START=1;   shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "未知参数: $1"; usage; exit 2 ;;
@@ -119,24 +121,33 @@ echo "同 slice 候选: $nsame 条（本次需要 $need 条：$FILLS 目标 + $N
 # --------------------------------------------------------------- 2. 测量
 step "2. 测量（fill $FILLS, 命中 B$HIT, N=0..$NMAX, $TRIALS trials/点, settle $DELAY）"
 
-OUT_CSV="$RES/fig3_f${FILLS}_n${NMAX}.csv"
+if [ "$CONTROL" = 0 ]; then
+  OUT_CSV="$RES/fig3_f${FILLS}_n${NMAX}.csv"
+else
+  OUT_CSV="$RES/fig3_control_f${FILLS}_n${NMAX}.csv"
+fi
 LOG="$MES/repro_fig3.log"
 python3 mes_repro_fig3.py --fills "$FILLS" --nmax "$NMAX" --trials "$TRIALS" \
-        --hit "$HIT" --delay "$DELAY" --wbinvd "$WBINVD" \
+        --hit "$HIT" --delay "$DELAY" --wbinvd "$WBINVD" --control "$CONTROL" \
         --pool-map "$POOL_MAP" --out "$OUT_CSV" 2>&1 | tee "$LOG"
 rc=${PIPESTATUS[0]}
 [ "$rc" = 0 ] || fail "测量失败（rc=$rc）"
 
 # --------------------------------------------------------------- 3. 出图
-step "3. 生成 fig3_repro.png"
-PLOT_OUT=$(python3 plot_fig3.py "$OUT_CSV" "$RES/fig3_repro.png" "$HIT") || fail "绘图失败"
+if [ "$CONTROL" = 0 ]; then
+  step "3. 生成 fig3_repro.png"
+  PLOT_OUT=$(python3 plot_fig3.py "$OUT_CSV" "$RES/fig3_repro.png" "$HIT") || fail "绘图失败"
+else
+  step "3. 生成 fig3_control.png（命中 vs 不命中）"
+  PLOT_OUT=$(python3 plot_fig3_control.py "$OUT_CSV" "$RES/fig3_control.png" "$HIT") || fail "绘图失败"
+fi
 echo "$PLOT_OUT"
 
 # --------------------------------------------------------------- 4. 汇总
 step "4. 结果"
 echo "$PLOT_OUT" | sed 's/^/  /'
 echo
-echo "图   : $RES/fig3_repro.png"
+if [ "$CONTROL" = 0 ]; then echo "图   : $RES/fig3_repro.png"; else echo "图   : $RES/fig3_control.png"; fi
 echo "数据 : $OUT_CSV"
 echo
 echo "判读：B$HIT 若从未跌破 50%，说明保护超过 $NMAX 个位置；"

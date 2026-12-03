@@ -431,11 +431,12 @@ int main(int argc, char **argv) {
                                             vbase, GB_SIZE, r14_vbase, r14_size);
                 int nf = read_lines_checked("/tmp/mes/repro_fresh.txt", fresh, 512,
                                             vbase, GB_SIZE, r14_vbase, r14_size);
-                int hitidx = -1, N = 0, hit_after = 0;
+                int hitidx = -1, N = 0, hit_after = 0, rev = 0;
                 FILE *pf = fopen("/tmp/mes/repro.txt", "r");
                 if (pf) {
-                    int got = fscanf(pf, "%d %d %d", &hitidx, &N, &hit_after);
+                    int got = fscanf(pf, "%d %d %d %d", &hitidx, &N, &hit_after, &rev);
                     if (got < 3) hit_after = 0;   /* 缺省：填完再命中 */
+                    if (got < 4) rev = 0;
                     fclose(pf);
                 }
                 if (hit_after <= 0 || hit_after > nt) hit_after = nt;
@@ -448,9 +449,12 @@ int main(int argc, char **argv) {
                         for (int j = 0; j < nf; j++) flush_line((void *)fresh[j].vaddr);
                         _mm_mfence();
                     }
-                    for (int i = 0; i < nt; i++) maccess((void *)tgt[i].vaddr);
-                    /* 支持一次指定多个命中下标（repro_hits.txt: "4 6 8"），
-                       文件不存在时退回 repro.txt 里的单个 hitidx */
+                    /* 填充：rev=1 倒序填满；否则只填到 hit_after 条（命中发生在填充中途） */
+                    if (rev) {
+                        for (int i = nt - 1; i >= 0; i--) maccess((void *)tgt[i].vaddr);
+                    } else {
+                        for (int i = 0; i < hit_after; i++) maccess((void *)tgt[i].vaddr);
+                    }
                     /* 可选：在额外命中之前等待若干周期，让填充的 fill 真正落盘 */
                     {
                         int dly = 0;
@@ -462,17 +466,19 @@ int main(int argc, char **argv) {
                         }
                     }
                     int hits[16], nh = 0;
-                    FILE *hf = fopen("/tmp/mes/repro_hits.txt", "r");
-                    if (hf) {
-                        while (nh < 16 && fscanf(hf, "%d", &hits[nh]) == 1) nh++;
-                        fclose(hf);
+                    if (!rev) {
+                        FILE *hf = fopen("/tmp/mes/repro_hits.txt", "r");
+                        if (hf) {
+                            while (nh < 16 && fscanf(hf, "%d", &hits[nh]) == 1) nh++;
+                            fclose(hf);
+                        }
+                        if (nh == 0 && hitidx >= 0) hits[nh++] = hitidx;
+                        for (int k = 0; k < nh; k++)
+                            if (hits[k] >= 0 && hits[k] < hit_after)
+                                maccess((void *)tgt[hits[k]].vaddr);
+                        for (int i = hit_after; i < nt; i++)   /* 命中之后补完剩下的 */
+                            maccess((void *)tgt[i].vaddr);
                     }
-                    if (nh == 0 && hitidx >= 0) hits[nh++] = hitidx;
-                    for (int k = 0; k < nh; k++)
-                        if (hits[k] >= 0 && hits[k] < hit_after)
-                            maccess((void *)tgt[hits[k]].vaddr);
-                    for (int i = hit_after; i < nt; i++)   /* 命中之后继续填 */
-                        maccess((void *)tgt[i].vaddr);
                     for (int j = 0; j < N && j < nf; j++) {
                         flush_line((void *)fresh[j].vaddr);
                         maccess((void *)fresh[j].vaddr);
@@ -490,8 +496,8 @@ int main(int argc, char **argv) {
                     _mm_mfence();
                     FILE *rf = fopen("/tmp/mes/repro_done.txt", "w");
                     if (rf) {
-                        fprintf(rf, "id=%llu nt=%d nf=%d N=%d hit=%d nh=%d h=%d,%d,%d\n",
-                                (unsigned long long)tid, nt, nf, N, hitidx, nh,
+                        fprintf(rf, "id=%llu rev=%d nt=%d nf=%d N=%d hit=%d ha=%d nh=%d h=%d,%d,%d\n",
+                                (unsigned long long)tid, rev, nt, nf, N, hitidx, hit_after, nh,
                                 nh > 0 ? hits[0] : -1, nh > 1 ? hits[1] : -1,
                                 nh > 2 ? hits[2] : -1);
                         fclose(rf);

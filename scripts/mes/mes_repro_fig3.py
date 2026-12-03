@@ -33,6 +33,12 @@ def main():
     ap.add_argument('--nmax', type=int, default=24)
     ap.add_argument('--trials', type=int, default=12)
     ap.add_argument('--hit', type=int, default=4, help='单个额外命中的目标下标（论文里是 B4）')
+    ap.add_argument('--reverse', type=int, default=0,
+                    help='1=倒序填充（诊断异常跟随位置还是跟随地址）')
+    ap.add_argument('--inject-foreign', type=int, default=-1,
+                    help='把第 K 个目标换成一条异 slice 的行（负对照）')
+    ap.add_argument('--control', type=int, default=0,
+                    help='0=全部命中；1=全部不命中；2=逐试验交替（同批对照，推荐）')
     ap.add_argument('--wbinvd', type=int, default=0,
                     help='1=每轮试验前用 /dev/wbinvd 清空整个 cache（默认 0=只 clflush 我们的行）')
     ap.add_argument('--hit-after', type=int, default=0,
@@ -64,6 +70,22 @@ def main():
 
     def setup(n):
         tgt = pool[:n]
+        if a.inject_foreign >= 0 and a.inject_foreign < len(tgt):
+            # 从同一张表里挑一条 cbox 与目标组不同的偏移，替换掉该位置
+            d = {}
+            for ln in open(a.pool_map):
+                if ln.startswith('#') or ln.startswith('offset,'):
+                    continue
+                q = ln.strip().split(',')
+                d[int(q[0], 16)] = int(q[1])
+            group = d[tgt[0]]
+            foreign = [o for o, c in sorted(d.items()) if c != group]
+            if not foreign:
+                raise SystemExit('表里没有异 slice 的偏移')
+            old = tgt[a.inject_foreign]
+            tgt[a.inject_foreign] = foreign[0]
+            print('注入异 slice 行: 位置 %d  %#x(slice %d) -> %#x(slice %d)'
+                  % (a.inject_foreign, old, group, foreign[0], d[foreign[0]]))
         fsh = pool[n:n + 60]
         if len(fsh) < a.nmax:
             raise SystemExit('新鲜行不够: %d < %d' % (len(fsh), a.nmax))
@@ -75,9 +97,10 @@ def main():
         time.sleep(0.05)
         return tgt, fsh
 
-    def trial(N, tgt):
+    def trial(N, tgt, use_hit=True):
         R.tid += 1
-        wa('%s/repro.txt' % MES, '%d %d %d\n' % (hits[0], N, a.hit_after))
+        hidx = hits[0] if use_hit else 99          # 99 越界 → C 端不做额外访问
+        wa('%s/repro.txt' % MES, '%d %d %d %d\n' % (hidx, N, a.hit_after, a.reverse))
         wa('%s/repro_id.txt' % MES, '%d\n' % R.tid)
         wa('%s/mode' % MES, 'repro3\n')
         dl = time.time() + 5
@@ -100,7 +123,7 @@ def main():
             x = R.dma.probe(P + tgt[i])
             res[i] = (x, c, 1 if (x is not None and c is not None and (x - c) < 2.5) else 0)
         res['_ref'] = (c, f, 0)
-        return res
+        return res, (1 if use_hit else 0)
 
     rows = []
     for n in a.fills:
@@ -108,21 +131,28 @@ def main():
         print('=== 填 %d 路（额外命中 %s）===' % (n, ['B%d' % h for h in hits]))
         for N in range(0, a.nmax + 1):
             hitcnt = [0] * n
-            for _ in range(a.trials):
-                res = trial(N, targets)
+            for t in range(a.trials):
+                if a.control == 1:
+                    use_hit = False
+                elif a.control == 2:
+                    use_hit = (t % 2 == 0)
+                else:
+                    use_hit = True
+                res, cond = trial(N, targets, use_hit)
                 for i, (x, c, h) in res.items():
                     if i == '_ref':
-                        rows.append((-1, N, -1, x, c, 0))
                         continue
                     hitcnt[i] += h
-                    rows.append((n, N, i, x, c, h))
+                    rows.append((n, N, i, x, c, h, cond))
             print('  N=%2d  ' % N + ' '.join('%2d' % h for h in hitcnt), flush=True)
         print()
 
     with open(a.out, 'w') as f:
-        f.write('# fig3 repro: fill,N,idx,rttX,rttC,hit  extra_hits=%s\n' % hits)
+        f.write('# fig3 repro: fill,N,idx,rttX,rttC,hit,cond  extra_hits=%s control=%d\n'
+                % (hits, a.control))
+        f.write('fill,N,idx,rttX,rttC,hit,cond\n')
         for r in rows:
-            f.write('%d,%d,%d,%s,%s,%d\n' % r)
+            f.write('%d,%d,%d,%s,%s,%d,%d\n' % r)
     print('写出', a.out)
     R.dma.close()
 
