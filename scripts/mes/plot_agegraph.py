@@ -40,17 +40,6 @@ def load_hits(path):
     return d or None
 
 
-def load_occ(path):
-    occ, tmiss = [], []
-    for ln in open(path):
-        if ln.startswith('#') or ln.startswith('k,'):
-            continue
-        p = ln.strip().split(',')
-        occ.append((int(p[0]), float(p[1])))
-        tmiss.append((int(p[0]), int(p[2]) / int(p[3])))
-    return occ, tmiss
-
-
 def wilson(h, n, z=1.96):
     p = h / n
     d = 1 + z * z / n
@@ -76,8 +65,9 @@ def crossing(ks, p, level=0.5):
 
 
 def main():
-    age = load_trials('%s/agegraph_age.csv' % RES)
     sharp = {r: load_hits('%s/sharp40/agegraph_sharp_r%d.csv' % (RES, r)) for r in range(4)}
+    # A 必须与 B 同批：r=0 就是"无命中"的年龄曲线，直接复用
+    age = sharp.get(0) or load_trials('%s/agegraph_age.csv' % RES)
     sharp = {r: d for r, d in sharp.items() if d}
     if not sharp:  # 回退到旧的 promo CSV
         sharp = {r: load_trials('%s/agegraph_promo_r%d.csv' % (RES, r)) for r in range(4)}
@@ -86,7 +76,7 @@ def main():
     else:
         sharp_src = 'same batch, interleaved'
 
-    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(17.5, 5.0))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.2, 5.0))
 
     # ---- A: 插入年龄曲线（k 到 40）----
     if age:
@@ -99,8 +89,8 @@ def main():
         ax1.annotate('k=20: pool wraps\n(insertions reuse lines)', (20.6, 0.62),
                      color='0.35', fontsize=7.5, va='bottom')
         ax1.set_xlim(-0.5, max(ks) + 1)
-        ax1.set_title('A. Insertion-age curve, k up to %d\n(survival vs subsequent insertions)' % max(ks),
-                      fontsize=10)
+        ax1.set_title('A. Insertion-age curve (r=0, same batch as B), k up to %d\n'
+                      '(survival vs subsequent insertions)' % max(ks), fontsize=10)
         ax1.set_xlabel('k = insertion events after T', fontsize=9.5)
         ax1.set_ylabel('P(T still in LLC)', fontsize=9.5)
         ax1.legend(loc='lower left', fontsize=8.5)
@@ -132,35 +122,13 @@ def main():
         ax2.set_ylabel('P(T still in LLC)', fontsize=9.5)
         ax2.legend(title='promotion', loc='lower left', fontsize=8.5, title_fontsize=8)
 
-    # ---- C: 占用饱和 + T 缺失 ----
-    occf = '%s/agegraph_occupancy.csv' % RES
-    if os.path.exists(occf):
-        occ, tmiss = load_occ(occf)
-        ax3.plot([x for x, _ in occ], [y for _, y in occ], 'o-', color='#6a3d9a',
-                 lw=1.8, ms=4.5, label='lines resident in the set')
-        ax3.axhline(20, color='0.5', ls='--', lw=1, label='20 ways (spec)')
-        ax3.set_xlabel('k = insertions after T', fontsize=9.5)
-        ax3.set_ylabel('resident lines (of 21 candidates)', fontsize=9.5, color='#6a3d9a')
-        ax3.set_ylim(0, 21)
-        ax3.set_xlim(-0.5, max(x for x, _ in occ) + 1)
-        ax3b = ax3.twinx()
-        ax3b.bar([x for x, _ in tmiss], [y for _, y in tmiss], width=0.9,
-                 color='#d62728', alpha=0.24, label='T missing (fraction)')
-        ax3b.set_ylabel('P(T evicted)', fontsize=9.5, color='#d62728')
-        ax3b.set_ylim(0, 1.05)
-        ax3.set_title('C. Occupancy saturation\n(set holds ~13-15 of 21)', fontsize=10)
-        h1, l1 = ax3.get_legend_handles_labels()
-        h2, l2 = ax3b.get_legend_handles_labels()
-        ax3.legend(h1 + h2, l1 + l2, loc='upper left', fontsize=8)
-
     for ax in (ax1, ax2):
         ax.set_ylim(-0.03, 1.03)
         ax.grid(alpha=0.3)
-    ax3.grid(alpha=0.25)
 
     fig.suptitle('Broadwell-EP L3 replacement: age graph measured with PCIe DMA (single-shot, per-trial references)',
                  fontsize=12)
-    fig.tight_layout(rect=[0, 0, 1, 0.92])
+    fig.tight_layout(rect=[0, 0, 1, 0.93])
     out = '%s/agegraph.png' % RES
     fig.savefig(out, dpi=150)
     print('wrote', out)

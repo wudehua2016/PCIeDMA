@@ -1,0 +1,1 @@
+cmd_/home/riscv/PCIeDMA/scripts/mes/kmod/Module.symvers := sed 's/\.ko$$/\.o/' /home/riscv/PCIeDMA/scripts/mes/kmod/modules.order | scripts/mod/modpost -m -a  -o /home/riscv/PCIeDMA/scripts/mes/kmod/Module.symvers -e -i Module.symvers   -T -

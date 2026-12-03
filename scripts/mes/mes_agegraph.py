@@ -78,8 +78,10 @@ def wa(path, data):
 
 
 class Runner:
-    def __init__(self, pool=None, delay=0.003):
+    def __init__(self, pool=None, delay=0.003, settle=0, wbinvd=0):
         self.pool = pool if pool else POOL
+        self.delay = settle
+        self.wbinvd = wbinvd
         lines = open('%s/gb_page.txt' % MES).read().strip().splitlines()
         self.gb_v, self.gb_p = (int(x, 16) for x in lines[0].split(','))
         self.dma = Dma(HOST, PORT)
@@ -90,6 +92,8 @@ class Runner:
         wa('%s/ref.txt' % MES,
            '%x,%x\n%x,%x\n' % (self.gb_v + C, self.gb_p + C,
                                self.gb_v + F, self.gb_p + F))
+        wa('%s/repro_delay.txt' % MES, '%d\n' % getattr(self, 'delay', 0))
+        wa('%s/use_wbinvd.txt' % MES, '%d\n' % getattr(self, 'wbinvd', 0))
         wa('%s/mode' % MES, 'age\n')
         time.sleep(0.05)
 
@@ -269,10 +273,14 @@ def main():
     ap.add_argument('--pool-map', default='/home/riscv/PCIeDMA/results/cbox_400.csv')
     ap.add_argument('--ks', default='0,5,10,12,14,15,16,17,18,20,22,25,28,30,35,40')
     ap.add_argument('--kmin', type=int, default=13)
+    ap.add_argument('--wbinvd', type=int, default=0,
+                    help='1=每轮先用 /dev/wbinvd 清空 cache（默认 0=只 clflush 我们的行）')
+    ap.add_argument('--delay', type=int, default=0,
+                    help='插入 T 之后等待的周期数（等 fill 落盘，便于命中生效）')
     a = ap.parse_args()
 
     pool, sl = load_pool(a.pool_map)
-    R = Runner(pool=pool)
+    R = Runner(pool=pool, settle=a.delay, wbinvd=a.wbinvd)
     print('1GB 大页 vbase=0x%x pbase=0x%x  同 slice=%d 池 %d 行' % (
         R.gb_v, R.gb_p, sl, len(pool)))
     print('T=0x%x  C(hit ref)=0x%x  F(miss ref)=0x%x' % (R.gb_p + T, R.gb_p + C, R.gb_p + F))

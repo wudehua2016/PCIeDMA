@@ -28,6 +28,11 @@ def main():
     print('vbase=0x%x pbase=0x%x  step=0x%x n=%d iters=%d' % (gb_v, gb_p, a.step, a.n, a.iters))
 
     offs = [a.base + i * a.step for i in range(a.n)]
+    # 先删掉上一次的结果，否则"行数 >= 请求数"会立刻命中陈旧文件
+    try:
+        os.remove('%s/cbox_result.txt' % MES)
+    except OSError:
+        pass
     wa('%s/cbox_list.txt' % MES,
        ''.join('%x,%x\n' % (gb_v + o, gb_p + o) for o in offs))
     wa('%s/flood_passes.txt' % MES, '%d\n' % a.iters)

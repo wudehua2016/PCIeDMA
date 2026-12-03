@@ -19,6 +19,15 @@
 #include <sys/syscall.h>
 #include <linux/perf_event.h>
 
+static int g_wb_fd = -1;
+
+static int wbinvd_requested(void) {
+    int v = 0;
+    FILE *f = fopen("/tmp/mes/use_wbinvd.txt", "r");
+    if (f) { if (fscanf(f, "%d", &v) != 1) v = 0; fclose(f); }
+    return v;
+}
+
 #define NCBOX 14
 static long perf_open(struct perf_event_attr *a, pid_t pid, int cpu) {
     return syscall(__NR_perf_event_open, a, pid, cpu, -1, 0);
@@ -106,11 +115,23 @@ static int read_lines_checked(const char *path, cline_t *out, int maxn,
 }
 
 int main(int argc, char **argv) {
+    g_wb_fd = open("/dev/wbinvd", O_RDWR);
+    if (g_wb_fd < 0) fprintf(stderr, "note: /dev/wbinvd not available (%s)\n", strerror(errno));
     int interval_ms = (argc > 1) ? atoi(argv[1]) : 2;
+    int pin_cpu = (argc > 2) ? atoi(argv[2]) : 3;
+    if (argc > 3) {                       /* argv[3] = 强制内存节点（MPOL_BIND） */
+        int node = atoi(argv[3]);
+        unsigned long mask = 1UL << node;
+        long rr = syscall(__NR_set_mempolicy, 2 /*MPOL_BIND*/, &mask, 8 * sizeof(mask));
+        if (rr) fprintf(stderr, "set_mempolicy(node %d) failed: %s\n", node, strerror(errno));
+        else    fprintf(stderr, "mempolicy bound to node %d\n", node);
+    }
     cpu_set_t cs;
     CPU_ZERO(&cs);
-    CPU_SET(3, &cs);
-    sched_setaffinity(0, sizeof(cs), &cs);
+    CPU_SET(pin_cpu, &cs);
+    if (sched_setaffinity(0, sizeof(cs), &cs) != 0)
+        fprintf(stderr, "warning: sched_setaffinity(cpu %d) failed: %s\n",
+                pin_cpu, strerror(errno));
 
     void *p = mmap(NULL, GB_SIZE, PROT_READ | PROT_WRITE,
                    MAP_PRIVATE | MAP_ANONYMOUS | MAP_HUGETLB | (30 << 26), -1, 0);
@@ -189,6 +210,7 @@ int main(int argc, char **argv) {
         int is_flushmb = (strncmp(mode, "flushmb", 7) == 0);
         int is_cbox = (strncmp(mode, "cbox", 4) == 0);
         int is_agefill = (strncmp(mode, "agefill", 7) == 0);
+        int is_repro3 = (strncmp(mode, "repro3", 6) == 0);
         int do_flood = 1;
         if (is_flushonly) {
             /* 只 flush T（清状态，不做任何访问） */
@@ -391,6 +413,91 @@ int main(int argc, char **argv) {
                 if (lf) fclose(lf);
                 for (int i = 0; i < nok; i++) close(fds[i]);
                 last_cb = sid;
+            }
+            do_flood = 0;
+        }
+        if (is_repro3) {
+            /* repro3: Abel&Reineke Fig.3 的复现协议
+               clflush 全部目标行与新鲜行 → 按序访问 B0..B(nt-1)（填满 set）
+               → 再访问一次 B_hit（一次命中）→ N 次「flush+访问」新鲜行 → 静默
+               repro.txt: "<hitidx> <N>"；repro_id.txt: 触发用 id */
+            static uint64_t last_r3 = ~0ULL;
+            uint64_t tid = 0;
+            FILE *tf = fopen("/tmp/mes/repro_id.txt", "r");
+            if (tf) { fscanf(tf, "%llu", (unsigned long long *)&tid); fclose(tf); }
+            if (tid != last_r3) {
+                cline_t tgt[64], fresh[512];
+                int nt = read_lines_checked("/tmp/mes/repro_targets.txt", tgt, 64,
+                                            vbase, GB_SIZE, r14_vbase, r14_size);
+                int nf = read_lines_checked("/tmp/mes/repro_fresh.txt", fresh, 512,
+                                            vbase, GB_SIZE, r14_vbase, r14_size);
+                int hitidx = -1, N = 0, hit_after = 0;
+                FILE *pf = fopen("/tmp/mes/repro.txt", "r");
+                if (pf) {
+                    int got = fscanf(pf, "%d %d %d", &hitidx, &N, &hit_after);
+                    if (got < 3) hit_after = 0;   /* 缺省：填完再命中 */
+                    fclose(pf);
+                }
+                if (hit_after <= 0 || hit_after > nt) hit_after = nt;
+                if (nt > 0) {
+                    if (wbinvd_requested() && g_wb_fd >= 0) {
+                        /* 真正清空整个 cache hierarchy；随后直接填充（不再逐个 clflush） */
+                        ioctl(g_wb_fd, 0, 0);
+                    } else {
+                        for (int i = 0; i < nt; i++) flush_line((void *)tgt[i].vaddr);
+                        for (int j = 0; j < nf; j++) flush_line((void *)fresh[j].vaddr);
+                        _mm_mfence();
+                    }
+                    for (int i = 0; i < nt; i++) maccess((void *)tgt[i].vaddr);
+                    /* 支持一次指定多个命中下标（repro_hits.txt: "4 6 8"），
+                       文件不存在时退回 repro.txt 里的单个 hitidx */
+                    /* 可选：在额外命中之前等待若干周期，让填充的 fill 真正落盘 */
+                    {
+                        int dly = 0;
+                        FILE *df = fopen("/tmp/mes/repro_delay.txt", "r");
+                        if (df) { fscanf(df, "%d", &dly); fclose(df); }
+                        if (dly > 0) {
+                            uint64_t t0 = rdtscp64();
+                            while (rdtscp64() - t0 < (uint64_t)dly) { }
+                        }
+                    }
+                    int hits[16], nh = 0;
+                    FILE *hf = fopen("/tmp/mes/repro_hits.txt", "r");
+                    if (hf) {
+                        while (nh < 16 && fscanf(hf, "%d", &hits[nh]) == 1) nh++;
+                        fclose(hf);
+                    }
+                    if (nh == 0 && hitidx >= 0) hits[nh++] = hitidx;
+                    for (int k = 0; k < nh; k++)
+                        if (hits[k] >= 0 && hits[k] < hit_after)
+                            maccess((void *)tgt[hits[k]].vaddr);
+                    for (int i = hit_after; i < nt; i++)   /* 命中之后继续填 */
+                        maccess((void *)tgt[i].vaddr);
+                    for (int j = 0; j < N && j < nf; j++) {
+                        flush_line((void *)fresh[j].vaddr);
+                        maccess((void *)fresh[j].vaddr);
+                    }
+                    /* 同试验参考行：C 先 flush 再访问（确保在 LLC），F 只 flush */
+                    cline_t ref[4];
+                    int rn = read_lines_checked("/tmp/mes/ref.txt", ref, 2,
+                                                vbase, GB_SIZE, r14_vbase, r14_size);
+                    if (rn >= 1) {
+                        flush_line((void *)ref[0].vaddr);
+                        _mm_mfence();
+                        maccess((void *)ref[0].vaddr);
+                    }
+                    if (rn >= 2) flush_line((void *)ref[1].vaddr);
+                    _mm_mfence();
+                    FILE *rf = fopen("/tmp/mes/repro_done.txt", "w");
+                    if (rf) {
+                        fprintf(rf, "id=%llu nt=%d nf=%d N=%d hit=%d nh=%d h=%d,%d,%d\n",
+                                (unsigned long long)tid, nt, nf, N, hitidx, nh,
+                                nh > 0 ? hits[0] : -1, nh > 1 ? hits[1] : -1,
+                                nh > 2 ? hits[2] : -1);
+                        fclose(rf);
+                    }
+                }
+                last_r3 = tid;
             }
             do_flood = 0;
         }
