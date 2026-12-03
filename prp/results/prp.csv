@@ -1,43 +1,39 @@
 algo,round,candidate_size,note,accepted
 PRP,0,91,start,91
 PRP,1,45,batch -46,45
-PRP,2,22,batch -23 (rejected),45
-PRP,2,45,ROLLBACK,45
-PRP,3,44,try -1,44
-PRP,4,22,batch -22,22
-PRP,5,11,batch -11 (rejected),22
-PRP,5,22,ROLLBACK,22
-PRP,6,21,try -1 (rejected),22
-PRP,7,21,try -1 (rejected),22
-PRP,8,21,try -1 (rejected),22
-PRP,9,21,try -1 (rejected),22
-PRP,10,21,try -1,21
-PRP,11,10,batch -11 (rejected),21
-PRP,11,21,ROLLBACK,21
-PRP,12,20,try -1 (rejected),21
-PRP,13,20,try -1,20
-PRP,14,10,batch -10 (rejected),20
-PRP,14,20,ROLLBACK,20
-PRP,15,19,try -1 (rejected),20
-PRP,16,19,try -1 (rejected),20
-PRP,17,19,try -1 (rejected),20
-PRP,18,19,try -1 (rejected),20
-PRP,19,19,try -1 (rejected),20
-PRP,20,19,try -1 (rejected),20
-PRP,21,19,try -1 (rejected),20
-PRP,22,19,try -1 (rejected),20
-PRP,23,19,try -1 (rejected),20
-PRP,24,19,try -1 (rejected),20
-PRP,25,19,try -1 (rejected),20
-PRP,26,19,try -1 (rejected),20
-PRP,27,19,try -1 (rejected),20
-PRP,28,19,try -1 (rejected),20
-PRP,29,19,try -1 (rejected),20
-PRP,30,19,try -1 (rejected),20
-PRP,31,19,try -1 (rejected),20
-PRP,32,19,try -1 (rejected),20
-PRP,33,19,try -1 (rejected),20
-PRP,34,19,try -1 (rejected),20
+PRP,2,22,batch -23,22
+PRP,3,11,batch -11 (rejected),22
+PRP,3,22,ROLLBACK,22
+PRP,4,21,try -1,21
+PRP,5,10,batch -11 (rejected),21
+PRP,5,21,ROLLBACK,21
+PRP,6,20,try -1,20
+PRP,7,10,batch -10 (rejected),20
+PRP,7,20,ROLLBACK,20
+PRP,8,19,try -1 (rejected),20
+PRP,9,19,try -1 (rejected),20
+PRP,10,19,try -1,19
+PRP,11,9,batch -10 (rejected),19
+PRP,11,19,ROLLBACK,19
+PRP,12,18,try -1 (rejected),19
+PRP,13,18,try -1 (rejected),19
+PRP,14,18,try -1 (rejected),19
+PRP,15,18,try -1 (rejected),19
+PRP,16,18,try -1 (rejected),19
+PRP,17,18,try -1 (rejected),19
+PRP,18,18,try -1 (rejected),19
+PRP,19,18,try -1 (rejected),19
+PRP,20,18,try -1 (rejected),19
+PRP,21,18,try -1 (rejected),19
+PRP,22,18,try -1 (rejected),19
+PRP,23,18,try -1 (rejected),19
+PRP,24,18,try -1 (rejected),19
+PRP,25,18,try -1 (rejected),19
+PRP,26,18,try -1 (rejected),19
+PRP,27,18,try -1 (rejected),19
+PRP,28,18,try -1 (rejected),19
+PRP,29,18,try -1 (rejected),19
+PRP,30,18,try -1 (rejected),19
 Probe+Prune,0,91,start,91
 Probe+Prune,1,90,try -1,90
 Probe+Prune,2,89,try -1,89
@@ -107,18 +103,18 @@ Probe+Prune,65,26,try -1,26
 Probe+Prune,66,25,try -1,25
 Probe+Prune,67,24,try -1,24
 Probe+Prune,68,23,try -1,23
-Probe+Prune,69,22,try -1,22
-Probe+Prune,70,21,try -1 (rejected),22
-Probe+Prune,71,21,try -1,21
-Probe+Prune,72,20,try -1 (rejected),21
-Probe+Prune,73,20,try -1 (rejected),21
-Probe+Prune,74,20,try -1 (rejected),21
+Probe+Prune,69,22,try -1 (rejected),23
+Probe+Prune,70,22,try -1 (rejected),23
+Probe+Prune,71,22,try -1 (rejected),23
+Probe+Prune,72,22,try -1 (rejected),23
+Probe+Prune,73,22,try -1,22
+Probe+Prune,74,21,try -1,21
 Probe+Prune,75,20,try -1 (rejected),21
-Probe+Prune,76,20,try -1 (rejected),21
-Probe+Prune,77,20,try -1 (rejected),21
-Probe+Prune,78,20,try -1 (rejected),21
-Probe+Prune,79,20,try -1 (rejected),21
-Probe+Prune,80,20,try -1,20
+Probe+Prune,76,20,try -1,20
+Probe+Prune,77,19,try -1 (rejected),20
+Probe+Prune,78,19,try -1 (rejected),20
+Probe+Prune,79,19,try -1 (rejected),20
+Probe+Prune,80,19,try -1 (rejected),20
 Probe+Prune,81,19,try -1 (rejected),20
 Probe+Prune,82,19,try -1 (rejected),20
 Probe+Prune,83,19,try -1 (rejected),20
