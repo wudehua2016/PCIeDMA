@@ -1,0 +1,112 @@
+{
+  "trials": 5,
+  "valid_h_trials": 5,
+  "invalid_h_trials": 0,
+  "class_counts_all": {
+    "all_miss": 5
+  },
+  "class_counts_valid": {
+    "all_miss": 5
+  },
+  "consistent_cold_fraction": 1.0,
+  "allocation_evidence_fraction": 0.0,
+  "all_hit_fraction": 0.0,
+  "trials_detail": [
+    {
+      "trial": 1,
+      "class": "all_miss",
+      "h_last": 94,
+      "c_first": 100,
+      "c_later_hits": 0,
+      "c_rtts": [
+        100,
+        100,
+        101,
+        101,
+        101,
+        103,
+        100,
+        103,
+        101,
+        100
+      ]
+    },
+    {
+      "trial": 2,
+      "class": "all_miss",
+      "h_last": 96,
+      "c_first": 100,
+      "c_later_hits": 0,
+      "c_rtts": [
+        100,
+        102,
+        100,
+        102,
+        101,
+        103,
+        101,
+        103,
+        101,
+        103
+      ]
+    },
+    {
+      "trial": 3,
+      "class": "all_miss",
+      "h_last": 94,
+      "c_first": 101,
+      "c_later_hits": 0,
+      "c_rtts": [
+        101,
+        103,
+        102,
+        101,
+        100,
+        101,
+        100,
+        112,
+        101,
+        102
+      ]
+    },
+    {
+      "trial": 4,
+      "class": "all_miss",
+      "h_last": 94,
+      "c_first": 101,
+      "c_later_hits": 0,
+      "c_rtts": [
+        101,
+        103,
+        101,
+        102,
+        100,
+        101,
+        100,
+        101,
+        101,
+        100
+      ]
+    },
+    {
+      "trial": 5,
+      "class": "all_miss",
+      "h_last": 95,
+      "c_first": 101,
+      "c_later_hits": 0,
+      "c_rtts": [
+        101,
+        101,
+        101,
+        102,
+        101,
+        102,
+        100,
+        100,
+        100,
+        103
+      ]
+    }
+  ],
+  "verdict": "no_allocation_evidence"
+}

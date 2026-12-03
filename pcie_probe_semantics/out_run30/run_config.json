@@ -1,0 +1,18 @@
+{
+  "ts": "2026-12-03T00:52:01-0500",
+  "run_dir": "/home/riscv/nanoBench/microarch-repro-20261201/pcie_probe_semantics/out_run30",
+  "trials": 30,
+  "cold_reads": 10,
+  "hot_reads": 2,
+  "cold_index": 20,
+  "post_done_delay_ms": 0.0,
+  "base": "0xc00000000",
+  "hot_pa": "0xc00021000",
+  "cold_pa": "0xc04421000",
+  "sha256": {
+    "probe": "fbdcf45c704f3501e409261e27b0a0fc9ded15ff18a787c1b7b7999a1a704c33",
+    "pagemap_one": "87849cf7548eb8a0e1adcef70d57dff9e70509fb695bc5ead9d7da150dcbab36",
+    "evset": "ffe17f678e9adb8a0293db8915adb548cd08e7e4c0551fef36dcd55326e16ce3",
+    "holder": "274051385f04d0ef41adb6bb2fe6f6ecb749db35e7bcd079aadf4cdbeb379b29"
+  }
+}

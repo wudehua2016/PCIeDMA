@@ -1,0 +1,58 @@
+{
+  "trial": 12,
+  "tag": "trial_012",
+  "hot_index": 0,
+  "cold_index": 20,
+  "hot_offset": "0x21000",
+  "cold_offset": "0x4421000",
+  "hot_pa": "0xc00021000",
+  "cold_pa": "0xc04421000",
+  "hot_rtts": [
+    93,
+    94
+  ],
+  "cold_rtts": [
+    101,
+    103,
+    101,
+    102,
+    100,
+    100,
+    101,
+    102,
+    100,
+    102
+  ],
+  "probe_meta": {
+    "schema": "pcie_probe_semantics/repeat/v1",
+    "pid": "16871",
+    "hot_reads": "2 cold_reads=10",
+    "trigger_seen_epoch": "1769752751.461671",
+    "first_cold_epoch": "1769752751.462017",
+    "first_cold_after_trigger_ms": "0.346"
+  },
+  "timing": {
+    "go_epoch": 1796277137.6299295,
+    "done_epoch": 1796277137.6323564,
+    "trigger_epoch": 1796277137.6363714,
+    "done_to_trigger_ms": 4.0149688720703125,
+    "post_done_delay_ms": 0.0
+  },
+  "pagemap": {
+    "H": {
+      "dir": "/home/riscv/nanoBench/microarch-repro-20261201/pcie_probe_semantics/out_run30/pagemap/trial_012/H",
+      "pa": "0xc00021000",
+      "offset": "0x21000"
+    },
+    "C": {
+      "dir": "/home/riscv/nanoBench/microarch-repro-20261201/pcie_probe_semantics/out_run30/pagemap/trial_012/C",
+      "pa": "0xc04421000",
+      "offset": "0x4421000"
+    }
+  },
+  "holder": {
+    "pid": 222560,
+    "va": "0x7f63c0000000",
+    "base": "0xc00000000"
+  }
+}

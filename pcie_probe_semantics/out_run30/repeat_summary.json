@@ -1,0 +1,588 @@
+{
+  "trials": 30,
+  "valid_h_trials": 29,
+  "invalid_h_trials": 1,
+  "class_counts_all": {
+    "all_miss": 29,
+    "invalid_h": 1
+  },
+  "class_counts_valid": {
+    "all_miss": 29
+  },
+  "consistent_cold_fraction": 1.0,
+  "allocation_evidence_fraction": 0.0,
+  "all_hit_fraction": 0.0,
+  "trials_detail": [
+    {
+      "trial": 1,
+      "class": "all_miss",
+      "h_last": 95,
+      "c_first": 100,
+      "c_later_hits": 0,
+      "c_rtts": [
+        100,
+        103,
+        100,
+        103,
+        101,
+        102,
+        101,
+        102,
+        100,
+        102
+      ]
+    },
+    {
+      "trial": 2,
+      "class": "all_miss",
+      "h_last": 94,
+      "c_first": 101,
+      "c_later_hits": 0,
+      "c_rtts": [
+        101,
+        102,
+        100,
+        103,
+        100,
+        102,
+        100,
+        103,
+        101,
+        103
+      ]
+    },
+    {
+      "trial": 3,
+      "class": "all_miss",
+      "h_last": 95,
+      "c_first": 101,
+      "c_later_hits": 0,
+      "c_rtts": [
+        101,
+        103,
+        101,
+        103,
+        101,
+        101,
+        100,
+        101,
+        100,
+        103
+      ]
+    },
+    {
+      "trial": 4,
+      "class": "all_miss",
+      "h_last": 95,
+      "c_first": 101,
+      "c_later_hits": 0,
+      "c_rtts": [
+        101,
+        101,
+        100,
+        103,
+        101,
+        100,
+        101,
+        102,
+        100,
+        100
+      ]
+    },
+    {
+      "trial": 5,
+      "class": "all_miss",
+      "h_last": 95,
+      "c_first": 101,
+      "c_later_hits": 0,
+      "c_rtts": [
+        101,
+        103,
+        101,
+        101,
+        100,
+        101,
+        101,
+        101,
+        101,
+        101
+      ]
+    },
+    {
+      "trial": 6,
+      "class": "all_miss",
+      "h_last": 94,
+      "c_first": 100,
+      "c_later_hits": 0,
+      "c_rtts": [
+        100,
+        103,
+        101,
+        102,
+        101,
+        105,
+        100,
+        102,
+        100,
+        103
+      ]
+    },
+    {
+      "trial": 7,
+      "class": "all_miss",
+      "h_last": 94,
+      "c_first": 101,
+      "c_later_hits": 0,
+      "c_rtts": [
+        101,
+        102,
+        101,
+        102,
+        101,
+        103,
+        101,
+        103,
+        101,
+        102
+      ]
+    },
+    {
+      "trial": 8,
+      "class": "all_miss",
+      "h_last": 97,
+      "c_first": 100,
+      "c_later_hits": 0,
+      "c_rtts": [
+        100,
+        103,
+        101,
+        103,
+        101,
+        103,
+        101,
+        102,
+        100,
+        103
+      ]
+    },
+    {
+      "trial": 9,
+      "class": "all_miss",
+      "h_last": 94,
+      "c_first": 101,
+      "c_later_hits": 0,
+      "c_rtts": [
+        101,
+        103,
+        101,
+        102,
+        100,
+        103,
+        101,
+        102,
+        101,
+        100
+      ]
+    },
+    {
+      "trial": 10,
+      "class": "all_miss",
+      "h_last": 94,
+      "c_first": 102,
+      "c_later_hits": 0,
+      "c_rtts": [
+        102,
+        100,
+        100,
+        102,
+        101,
+        103,
+        100,
+        120,
+        101,
+        103
+      ]
+    },
+    {
+      "trial": 11,
+      "class": "all_miss",
+      "h_last": 94,
+      "c_first": 125,
+      "c_later_hits": 0,
+      "c_rtts": [
+        125,
+        102,
+        100,
+        103,
+        100,
+        102,
+        101,
+        103,
+        100,
+        101
+      ]
+    },
+    {
+      "trial": 12,
+      "class": "all_miss",
+      "h_last": 94,
+      "c_first": 101,
+      "c_later_hits": 0,
+      "c_rtts": [
+        101,
+        103,
+        101,
+        102,
+        100,
+        100,
+        101,
+        102,
+        100,
+        102
+      ]
+    },
+    {
+      "trial": 13,
+      "class": "all_miss",
+      "h_last": 95,
+      "c_first": 100,
+      "c_later_hits": 0,
+      "c_rtts": [
+        100,
+        102,
+        101,
+        103,
+        100,
+        101,
+        101,
+        101,
+        100,
+        101
+      ]
+    },
+    {
+      "trial": 14,
+      "class": "all_miss",
+      "h_last": 94,
+      "c_first": 100,
+      "c_later_hits": 0,
+      "c_rtts": [
+        100,
+        102,
+        100,
+        103,
+        101,
+        103,
+        101,
+        103,
+        101,
+        102
+      ]
+    },
+    {
+      "trial": 15,
+      "class": "all_miss",
+      "h_last": 94,
+      "c_first": 105,
+      "c_later_hits": 0,
+      "c_rtts": [
+        105,
+        102,
+        100,
+        103,
+        101,
+        102,
+        101,
+        103,
+        100,
+        103
+      ]
+    },
+    {
+      "trial": 16,
+      "class": "all_miss",
+      "h_last": 95,
+      "c_first": 100,
+      "c_later_hits": 0,
+      "c_rtts": [
+        100,
+        103,
+        100,
+        103,
+        101,
+        103,
+        100,
+        102,
+        100,
+        102
+      ]
+    },
+    {
+      "trial": 17,
+      "class": "all_miss",
+      "h_last": 96,
+      "c_first": 100,
+      "c_later_hits": 0,
+      "c_rtts": [
+        100,
+        103,
+        101,
+        103,
+        100,
+        101,
+        101,
+        100,
+        101,
+        102
+      ]
+    },
+    {
+      "trial": 18,
+      "class": "all_miss",
+      "h_last": 94,
+      "c_first": 101,
+      "c_later_hits": 0,
+      "c_rtts": [
+        101,
+        103,
+        100,
+        103,
+        100,
+        103,
+        100,
+        103,
+        100,
+        103
+      ]
+    },
+    {
+      "trial": 19,
+      "class": "all_miss",
+      "h_last": 95,
+      "c_first": 101,
+      "c_later_hits": 0,
+      "c_rtts": [
+        101,
+        103,
+        125,
+        103,
+        101,
+        103,
+        100,
+        102,
+        102,
+        102
+      ]
+    },
+    {
+      "trial": 20,
+      "class": "all_miss",
+      "h_last": 94,
+      "c_first": 101,
+      "c_later_hits": 0,
+      "c_rtts": [
+        101,
+        102,
+        103,
+        102,
+        100,
+        102,
+        101,
+        103,
+        100,
+        103
+      ]
+    },
+    {
+      "trial": 21,
+      "class": "all_miss",
+      "h_last": 94,
+      "c_first": 100,
+      "c_later_hits": 0,
+      "c_rtts": [
+        100,
+        103,
+        100,
+        103,
+        101,
+        121,
+        101,
+        102,
+        121,
+        103
+      ]
+    },
+    {
+      "trial": 22,
+      "class": "invalid_h",
+      "h_last": 99,
+      "c_first": null,
+      "c_later_hits": null,
+      "c_rtts": [
+        101,
+        103,
+        102,
+        102,
+        100,
+        103,
+        100,
+        103,
+        101,
+        103
+      ]
+    },
+    {
+      "trial": 23,
+      "class": "all_miss",
+      "h_last": 95,
+      "c_first": 101,
+      "c_later_hits": 0,
+      "c_rtts": [
+        101,
+        103,
+        101,
+        103,
+        100,
+        103,
+        101,
+        102,
+        100,
+        102
+      ]
+    },
+    {
+      "trial": 24,
+      "class": "all_miss",
+      "h_last": 94,
+      "c_first": 101,
+      "c_later_hits": 0,
+      "c_rtts": [
+        101,
+        103,
+        102,
+        102,
+        102,
+        103,
+        101,
+        102,
+        101,
+        103
+      ]
+    },
+    {
+      "trial": 25,
+      "class": "all_miss",
+      "h_last": 94,
+      "c_first": 101,
+      "c_later_hits": 0,
+      "c_rtts": [
+        101,
+        102,
+        101,
+        102,
+        101,
+        102,
+        100,
+        103,
+        101,
+        102
+      ]
+    },
+    {
+      "trial": 26,
+      "class": "all_miss",
+      "h_last": 94,
+      "c_first": 100,
+      "c_later_hits": 0,
+      "c_rtts": [
+        100,
+        102,
+        100,
+        103,
+        101,
+        103,
+        101,
+        103,
+        100,
+        103
+      ]
+    },
+    {
+      "trial": 27,
+      "class": "all_miss",
+      "h_last": 95,
+      "c_first": 101,
+      "c_later_hits": 0,
+      "c_rtts": [
+        101,
+        103,
+        101,
+        103,
+        100,
+        103,
+        100,
+        103,
+        101,
+        103
+      ]
+    },
+    {
+      "trial": 28,
+      "class": "all_miss",
+      "h_last": 95,
+      "c_first": 101,
+      "c_later_hits": 0,
+      "c_rtts": [
+        101,
+        103,
+        101,
+        102,
+        100,
+        103,
+        100,
+        102,
+        101,
+        102
+      ]
+    },
+    {
+      "trial": 29,
+      "class": "all_miss",
+      "h_last": 94,
+      "c_first": 100,
+      "c_later_hits": 0,
+      "c_rtts": [
+        100,
+        103,
+        101,
+        103,
+        101,
+        103,
+        100,
+        102,
+        100,
+        102
+      ]
+    },
+    {
+      "trial": 30,
+      "class": "all_miss",
+      "h_last": 95,
+      "c_first": 100,
+      "c_later_hits": 0,
+      "c_rtts": [
+        100,
+        103,
+        100,
+        103,
+        101,
+        115,
+        100,
+        103,
+        101,
+        103
+      ]
+    }
+  ],
+  "verdict": "no_allocation_evidence"
+}

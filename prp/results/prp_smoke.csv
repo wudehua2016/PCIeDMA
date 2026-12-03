@@ -1,0 +1,134 @@
+algo,round,candidate_size,note
+PRP,0,40,start
+PRP,1,20,batch -20
+PRP,1,40,ROLLBACK
+PRP,2,39,try -1
+PRP,3,19,batch -20
+PRP,3,39,ROLLBACK
+PRP,4,38,try -1
+PRP,5,19,batch -19
+PRP,5,38,ROLLBACK
+PRP,6,37,try -1
+PRP,7,18,batch -19
+PRP,7,37,ROLLBACK
+PRP,8,36,try -1
+PRP,9,18,batch -18
+PRP,9,36,ROLLBACK
+PRP,10,35,try -1
+PRP,11,17,batch -18
+PRP,11,35,ROLLBACK
+PRP,12,34,try -1
+PRP,13,17,batch -17
+PRP,13,34,ROLLBACK
+PRP,14,33,try -1
+PRP,15,16,batch -17
+PRP,15,33,ROLLBACK
+PRP,16,32,try -1
+PRP,17,16,batch -16
+PRP,17,32,ROLLBACK
+PRP,18,31,try -1
+PRP,19,15,batch -16
+PRP,19,31,ROLLBACK
+PRP,20,30,try -1
+PRP,21,15,batch -15
+PRP,21,30,ROLLBACK
+PRP,22,29,try -1
+PRP,23,14,batch -15
+PRP,23,29,ROLLBACK
+PRP,24,28,try -1
+PRP,25,14,batch -14
+PRP,25,28,ROLLBACK
+PRP,26,27,try -1
+PRP,27,13,batch -14
+PRP,27,27,ROLLBACK
+PRP,28,26,try -1
+PRP,29,26,try -1
+PRP,30,26,try -1
+PRP,31,26,try -1
+PRP,32,26,try -1
+PRP,33,26,try -1
+PRP,34,26,try -1
+PRP,35,26,try -1
+PRP,36,26,try -1
+PRP,37,26,try -1
+PRP,38,26,try -1
+PRP,39,26,try -1
+PRP,40,13,batch -13
+PRP,40,26,ROLLBACK
+PRP,41,25,try -1
+PRP,42,25,try -1
+PRP,43,25,try -1
+PRP,44,25,try -1
+PRP,45,25,try -1
+PRP,46,25,try -1
+PRP,47,25,try -1
+PRP,48,25,try -1
+PRP,49,25,try -1
+PRP,50,12,batch -13
+PRP,50,25,ROLLBACK
+PRP,51,24,try -1
+PRP,52,24,try -1
+PRP,53,24,try -1
+PRP,54,24,try -1
+PRP,55,24,try -1
+PRP,56,24,try -1
+PRP,57,24,try -1
+PRP,58,24,try -1
+PRP,59,24,try -1
+PRP,60,24,try -1
+PRP,61,24,try -1
+PRP,62,24,try -1
+PRP,63,24,try -1
+PRP,64,24,try -1
+PRP,65,24,try -1
+PRP,66,24,try -1
+PRP,67,24,try -1
+PRP,68,24,try -1
+PRP,69,24,try -1
+PRP,70,24,try -1
+PRP,71,24,try -1
+PRP,72,24,try -1
+PRP,73,24,try -1
+PRP,74,24,try -1
+PRP,75,24,try -1
+Probe+Prune,0,40,start
+Probe+Prune,1,39,try -1
+Probe+Prune,2,38,try -1
+Probe+Prune,3,37,try -1
+Probe+Prune,4,36,try -1
+Probe+Prune,5,35,try -1
+Probe+Prune,6,34,try -1
+Probe+Prune,7,33,try -1
+Probe+Prune,8,32,try -1
+Probe+Prune,9,31,try -1
+Probe+Prune,10,30,try -1
+Probe+Prune,11,29,try -1
+Probe+Prune,12,29,try -1
+Probe+Prune,13,28,try -1
+Probe+Prune,14,27,try -1
+Probe+Prune,15,26,try -1
+Probe+Prune,16,25,try -1
+Probe+Prune,17,25,try -1
+Probe+Prune,18,25,try -1
+Probe+Prune,19,25,try -1
+Probe+Prune,20,25,try -1
+Probe+Prune,21,24,try -1
+Probe+Prune,22,24,try -1
+Probe+Prune,23,24,try -1
+Probe+Prune,24,24,try -1
+Probe+Prune,25,24,try -1
+Probe+Prune,26,24,try -1
+Probe+Prune,27,24,try -1
+Probe+Prune,28,24,try -1
+Probe+Prune,29,24,try -1
+Probe+Prune,30,24,try -1
+Probe+Prune,31,24,try -1
+Probe+Prune,32,24,try -1
+Probe+Prune,33,24,try -1
+Probe+Prune,34,24,try -1
+Probe+Prune,35,23,try -1
+Probe+Prune,36,23,try -1
+Probe+Prune,37,23,try -1
+Probe+Prune,38,23,try -1
+Probe+Prune,39,23,try -1
+Probe+Prune,40,23,try -1

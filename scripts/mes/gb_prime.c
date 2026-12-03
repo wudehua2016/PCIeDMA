@@ -202,6 +202,7 @@ int main(int argc, char **argv) {
         int is_evict21 = (strncmp(mode, "evict21", 7) == 0);
         int is_flushprobe = (strncmp(mode, "flushprobe", 10) == 0);
         int is_flood1 = (strncmp(mode, "flood1", 6) == 0);
+        int is_mes = (strncmp(mode, "mes", 3) == 0);
         int is_seq = (strncmp(mode, "seq", 3) == 0);
         int is_flushonly = (strncmp(mode, "flushonly", 9) == 0);
         int is_floodonly = (strncmp(mode, "floodonly", 9) == 0);
@@ -610,6 +611,52 @@ int main(int argc, char **argv) {
             }
             do_flood = 0;
         }
+        if (is_mes) {
+            /* mes: flush T → prime T → flush subset → 单遍插入 → prime C / flush F → 停
+               不做事后 CPU 计时（那会重新填充 T），供 MES/PRP 使用 */
+            static uint64_t last_mes = ~0ULL;
+            uint64_t tid = 0, tv = 0;
+            FILE *tf = fopen("/tmp/mes/target.txt", "r");
+            if (tf) { fscanf(tf, "%llx %llu", (unsigned long long *)&tv,
+                             (unsigned long long *)&tid); fclose(tf); }
+            if (tid != last_mes) {
+                if ((tv >= vbase && tv < vbase + GB_SIZE) ||
+                    (r14_vbase && tv >= r14_vbase && tv < r14_vbase + r14_size)) {
+                    if (wbinvd_requested() && g_wb_fd >= 0) {
+                        ioctl(g_wb_fd, 0, 0);          /* 真正清空，再 prime T */
+                        maccess((void *)tv);
+                    } else {
+                        flush_line((void *)tv);
+                        maccess((void *)tv);
+                        for (int i = 0; i < n; i++)
+                            flush_line((void *)sub[i].vaddr);
+                        _mm_mfence();
+                    }
+                    for (int i = 0; i < n; i++)
+                        maccess((void *)sub[i].vaddr);
+                    {
+                        cline_t rr[4];
+                        int rnn = read_lines_checked("/tmp/mes/ref.txt", rr, 2,
+                                                     vbase, GB_SIZE, r14_vbase, r14_size);
+                        if (rnn >= 1) {
+                            flush_line((void *)rr[0].vaddr);
+                            _mm_mfence();
+                            maccess((void *)rr[0].vaddr);
+                        }
+                        if (rnn >= 2) flush_line((void *)rr[1].vaddr);
+                    }
+                    _mm_mfence();
+                    FILE *rf = fopen("/tmp/mes/age_result", "w");
+                    if (rf) {
+                        fprintf(rf, "done id=%llu n=%d ts=0\n",
+                                (unsigned long long)tid, n);
+                        fclose(rf);
+                    }
+                }
+                last_mes = tid;
+            }
+            do_flood = 0;
+        }
         if (is_flood1) {
             /* flood1: flush+访问 T 一次（age 0），subset 每行访问一次（单遍插入），
                然后静默 → DMA 探测 T。用于插入年龄曲线 */
@@ -622,8 +669,23 @@ int main(int argc, char **argv) {
                     (r14_vbase && tv >= r14_vbase && tv < r14_vbase + r14_size)) {
                     flush_line((void *)tv);
                     maccess((void *)tv);          /* T 驻留, age 0 */
-                    for (int i = 0; i < n; i++)   /* N 行各访问一次 */
+                    for (int i = 0; i < n; i++)   /* 先清掉上一轮残留，保证本轮是插入而非命中 */
+                        flush_line((void *)sub[i].vaddr);
+                    _mm_mfence();
+                    for (int i = 0; i < n; i++)   /* N 行各访问一次（单遍插入） */
                         maccess((void *)sub[i].vaddr);
+                    /* 同试验参考行：C 先 flush 再 prime（hit 参考），F 只 flush */
+                    {
+                        cline_t rr[4];
+                        int rnn = read_lines_checked("/tmp/mes/ref.txt", rr, 2,
+                                                     vbase, GB_SIZE, r14_vbase, r14_size);
+                        if (rnn >= 1) {
+                            flush_line((void *)rr[0].vaddr);
+                            _mm_mfence();
+                            maccess((void *)rr[0].vaddr);
+                        }
+                        if (rnn >= 2) flush_line((void *)rr[1].vaddr);
+                    }
                     _mm_mfence();
                     uint64_t t0 = rdtscp64();
                     maccess((void *)tv);          /* 计时 T */
