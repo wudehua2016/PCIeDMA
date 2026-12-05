@@ -198,7 +198,8 @@ int main(int argc, char **argv) {
         FILE *mf = fopen("/tmp/mes/mode", "r");
         if (mf) { fgets(mode, sizeof(mode), mf); fclose(mf); }
         int is_cputest = (strncmp(mode, "cputest", 7) == 0);
-        int is_scan = (strncmp(mode, "scan", 4) == 0);
+        int is_scan = (strncmp(mode, "scan", 4) == 0 &&
+                       strncmp(mode, "scan40", 6) != 0);
         int is_evict21 = (strncmp(mode, "evict21", 7) == 0);
         int is_flushprobe = (strncmp(mode, "flushprobe", 10) == 0);
         int is_flood1 = (strncmp(mode, "flood1", 6) == 0);
@@ -214,6 +215,7 @@ int main(int argc, char **argv) {
         int is_agefill = (strncmp(mode, "agefill", 7) == 0);
         int is_repro3 = (strncmp(mode, "repro3", 6) == 0);
         int is_cpuhit = (strncmp(mode, "cpuhit", 6) == 0);
+        int is_scan40 = (strncmp(mode, "scan40", 6) == 0);
         int do_flood = 1;
         if (is_flushonly) {
             /* 只 flush T（清状态，不做任何访问） */
@@ -832,6 +834,59 @@ int main(int argc, char **argv) {
                 FILE *df = fopen("/tmp/mes/cpuhit_done", "w");
                 if (df) { fprintf(df, "id=%llu\n", (unsigned long long)tid); fclose(df); }
                 last_ch = tid;
+            }
+            do_flood = 0;
+        }
+        if (is_scan40) {
+            /* scan40: wbinvd -> load 20 hot same-set lines -> ready ->
+               wait go -> time a load of each target (40) with rdtscp.
+               The Python driver probes the same targets with DMA between
+               ready and go, so a DMA scan leaves the state unchanged while
+               a CPU scan fills the cold lines and evicts hot ones. */
+            static uint64_t last_s40 = ~0ULL;
+            uint64_t tid = 0;
+            FILE *tf = fopen("/tmp/mes/scan40_id.txt", "r");
+            if (tf) { fscanf(tf, "%llu", (unsigned long long *)&tid); fclose(tf); }
+            if (tid != last_s40) {
+                cline_t hot[64], tgt[128];
+                int hn = read_lines_checked("/tmp/mes/scan40_hot.txt", hot, 64,
+                                            vbase, GB_SIZE, r14_vbase, r14_size);
+                int tn = read_lines_checked("/tmp/mes/scan40_targets.txt", tgt, 128,
+                                            vbase, GB_SIZE, r14_vbase, r14_size);
+                if (hn > 0 && tn > 0) {
+                    unlink("/tmp/mes/scan40_ready");
+                    unlink("/tmp/mes/scan40_go");
+                    unlink("/tmp/mes/scan40_done");
+                    unlink("/tmp/mes/scan40_result");
+                    if (g_wb_fd >= 0) ioctl(g_wb_fd, 0, 0);
+                    for (int i = 0; i < hn; i++) flush_line((void *)hot[i].vaddr);
+                    _mm_mfence();
+                    for (int i = 0; i < hn; i++) maccess_wait((void *)hot[i].vaddr);
+                    _mm_mfence();
+                    FILE *rf = fopen("/tmp/mes/scan40_ready", "w");
+                    if (rf) { fprintf(rf, "id=%llu n=%d\n",
+                                      (unsigned long long)tid, tn); fclose(rf); }
+                    for (int w = 0; w < 30000; w++) {
+                        if (access("/tmp/mes/scan40_go", F_OK) == 0) break;
+                        usleep(100);
+                    }
+                    int skip_cpu = (access("/tmp/mes/scan40_skip_cpu", F_OK) == 0);
+                    FILE *res = fopen("/tmp/mes/scan40_result", "w");
+                    if (!skip_cpu) {
+                        for (int i = 0; i < tn; i++) {
+                            _mm_mfence();
+                            uint64_t t0 = rdtscp64();
+                            maccess_wait((void *)tgt[i].vaddr);
+                            uint64_t t1 = rdtscp64();
+                            if (res) fprintf(res, "%d,%llu\n", i,
+                                             (unsigned long long)(t1 - t0));
+                        }
+                    }
+                    if (res) fclose(res);
+                    FILE *df = fopen("/tmp/mes/scan40_done", "w");
+                    if (df) { fprintf(df, "id=%llu\n", (unsigned long long)tid); fclose(df); }
+                }
+                last_s40 = tid;
             }
             do_flood = 0;
         }

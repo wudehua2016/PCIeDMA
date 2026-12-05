@@ -304,11 +304,16 @@ CPU 的百分比会随频率 / LLC hit latency 漂移；这是方法本身的不
 | `gb_prime_cpuhit.c` | `gb_prime` + `cpuhit` 模式（同 set 状态、ready/go、一次计时 load） |
 | `cpu_vs_dma_sameset.py` | 试验编排（状态、DMA 探测、go、CPU 结果） |
 | `reproduce_same_set.py` | 一键复现：环境 → 采集 → 分析 → 2 面板图 → 恢复 |
+| `reproduce_probe40_12hot.sh` | 一键脚本：12 hot 的完整采集 + 两张图 + 恢复环境 |
+| `probe40_same_set.py` | 40 个同 set 地址：fresh-state per-address + sequential 扫描（也生成两张图） |
+| `plot_probe40_hist.py` | 40 地址 fresh + sequential 两张独立的两面板直方图（与 Image 1 同风格） |
 | `plot_same_set.py` | 只做分析与 2 面板图（a: CPU 分布，b: DMA 分布） |
 | `data/cpu_vs_dma_sameset_cpuonly*.csv` | CPU-only 500+500（h17、h17 repeat、h16） |
 | `data/cpu_vs_dma_sameset_dmaonly*.csv` | DMA-before-CPU 500+500（K=8） |
 | `data/cpu_vs_dma_sameset_K{1,4,8}.csv` | 同 trial 扰动检查 |
-| `fig_same_set_cpu_vs_dma.png/.pdf` | 图 |
+| `fig_same_set_cpu_vs_dma.png/.pdf` | 2 面板图（单 target） |
+| `probe40_out_hot12/fig_probe40_hist.png/.pdf` | 40 地址 12-hot fresh-state 的 2 面板分布图 |
+| `probe40_out_hot12/fig_probe40_seq_hist.png/.pdf` | 40 地址 12-hot sequential scan 的 2 面板分布图 |
 | `summary.md` | 生成的数值摘要 |
 
 ## 8. Caveats
@@ -322,3 +327,105 @@ CPU 的百分比会随频率 / LLC hit latency 漂移；这是方法本身的不
 - 实验期间停掉 nginx/redis/mysql，关闭预取器；测完已恢复服务，原版
   `gb_prime` 已重新启动。
 - 阈值 200 cycles / 98 ticks 是本机标定值；换机器需要重新标定命中/缺失带。
+
+## 9. 40 个同 set 地址的特殊情况（12 hot）
+
+脚本：`probe40_same_set.py`；12-hot 的数据、图和 per-address 表在
+`probe40_out_hot12/`。
+
+一键脚本：
+
+```bash
+cd /home/riscv/PCIeDMA/same_set_cpu_vs_dma
+./reproduce_probe40_12hot.sh
+# 覆盖参数：HOT=12 REPS=20 SCANS=10 OUT=... ./reproduce_probe40_12hot.sh
+# 冒烟测试：HOT=12 REPS=3 SCANS=2 OUT=/tmp/opencode/probe40_oneshot \
+#            ./reproduce_probe40_12hot.sh
+```
+
+它会完成环境检查、停服务、设 CPU governor、启动 `gb_prime_cpuhit`、跑
+fresh-state + sequential、写两张图和 `summary.md`，最后恢复环境。
+
+也可以直接跑 Python 驱动：
+
+```bash
+taskset -c 2 python3 probe40_same_set.py --hot 12 --reps 20 --scan-reps 10 \
+  --out-dir probe40_out_hot12
+# --skip-collect 只重画 probe40_out_hot12/ 里已有的 CSV
+```
+
+40 个地址全部属于 LLC set 6 / CBox slice 8（20-way）。其中 **A0–A11 是 hot**
+（12 条，留 8 个 way 给后台），**A12–A39 是 cold（28 条）**。两种测法：
+
+- **fresh-state per-address**：每个地址单独重建状态（`wbinvd` → load 12 条
+  hot → 测该地址）。每个地址 20 reps。CPU 臂测一次 `rdtscp` load；DMA 臂在
+  CPU load 之前做 8 次非分配读。
+- **sequential 40-address scan**：只建一次状态，然后按随机顺序扫 40 个地址。
+  CPU 臂做 40 次 load；DMA 臂做 40 次非分配读，并让 C 侧跳过自己的 CPU 扫描；
+  扫完再用 DMA 复查 12 条 hot 还剩多少。
+
+### 9.1 结果
+
+| 测法 | CPU 误差 | DMA 误差 |
+|---|---:|---:|
+| fresh state，per address | **9.25%**（74/800） | **0.00%**（0/800） |
+| sequential 40-address scan | **20.25%**（81/400） | **1.75%**（7/400） |
+
+- 扫完后 12 条 hot 中还剩多少：CPU scan **60%**，DMA scan **94%**。
+- per-address 细节：cold 地址 A12–A39 两者都是 100%；CPU 的误差几乎全是
+  **hot 地址的 false negative**（A0–A11 的单地址正确率 55–85%，中位 70%，
+  hot-only 误差约 30%）；DMA 的 hot per-address 正确率 100%。
+
+![probe40](probe40_out_hot12/fig_probe40_same_set.png)
+
+### 9.2 与 Image 1 同风格的分布图（fresh / sequential 各一张）
+
+`plot_probe40_hist.py` 生成**两张独立**的两面板直方图，不是画在同一张图里：
+
+**fresh-state per-address**（每个地址重建状态，DMA K=8）：
+
+![probe40_hist](probe40_out_hot12/fig_probe40_hist.png)
+
+- (a) CPU `rdtscp`，阈值 200 cycles，误差 **9.25%**。
+- (b) DMA K=8 RTT 中位数，阈值 98 ticks，误差 **0.00%**。
+
+**sequential 40-address scan**（只建一次状态，扫 40 个地址，DMA K=1）：
+
+![probe40_seq_hist](probe40_out_hot12/fig_probe40_seq_hist.png)
+
+- (a) CPU `rdtscp`，阈值 200 cycles，误差 **20.25%**。
+- (b) DMA 单次 RTT（K=1），阈值 98 ticks，误差 **1.75%**。
+
+```bash
+python3 plot_probe40_hist.py --out-dir probe40_out_hot12           # 两张都画
+python3 plot_probe40_hist.py --out-dir probe40_out_hot12 --mode fresh
+python3 plot_probe40_hist.py --out-dir probe40_out_hot12 --mode seq
+```
+
+输出：
+
+```
+probe40_out_hot12/fig_probe40_hist.png/.pdf       # fresh
+probe40_out_hot12/fig_probe40_seq_hist.png/.pdf   # sequential
+```
+
+### 9.3 判读
+
+- **cold 地址不是难点**：CPU 和 DMA 都是 100%。
+- **hot 地址在同 set 满的状态下才是难点**：CPU 的 load 既可能被同 set 的
+  线挤到慢路径，也可能被后续 cold 地址的 fill 驱逐；hot-only 误差约 30%，
+  40 地址顺序扫描后更差（20.25% 总误差，60% hot 存活）。
+- **DMA 的非分配读**在同样状态下几乎全对（per-address 0.00%，顺序扫描 1.75%），
+  扫完后 hot 存活 94%。
+- 这正是“40 个地址同一个 set”与普通单行 hit/miss 的区别：CPU timing 的
+  高精度只在没有同 set 压力、且只测一条线时成立；40 条同 set 地址的扫描
+  对 CPU 是自污染的，对 DMA 不是。
+
+### 9.4 Caveats
+
+- 12 hot + 8 free ways；`--hot` 可在 1–20 之间调。之前的 17-hot 版本仍在
+  `probe40_out/`，可用 `--hot 17` 复现。
+- DMA 顺序扫描后的 hot 存活是 94%，不是 100%：一部分来自有效容量/后台，
+  一部分是 40 地址扫描本身的边界；但和 CPU 的 60% 相比差异仍然很大。
+- 40 地址、一个 set/slice、same-core CPU；阈值仍是 CPU 200 cycles / DMA
+  98 ticks，换机器要重新标定。
