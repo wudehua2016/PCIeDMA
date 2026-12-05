@@ -1,0 +1,21 @@
+{
+  "schema": "dma_addr_gate/round003/plan_auth/v1",
+  "written_at": "2026-12-04T02:07:42-05:00",
+  "plan": "/tmp/opencode/dma_measure_r005/rep2/plans/plan_attack.txt",
+  "plan_sha256": "5afda501a735cd9f2362b488c936e2d709073200fc2087f9c223ddfcf009fc78",
+  "rows": 21,
+  "classes": [
+    "code",
+    "data"
+  ],
+  "verify_live": {
+    "ok": true,
+    "holder_pid": 428439,
+    "holder_starttime": 16557508,
+    "boot_id": "e3aec935-5bac-431a-a3ce-f9a1f6b8826d",
+    "manifest": "/tmp/opencode/dma_measure_r005/rep2/gate/manifest.json",
+    "manifest_sha256": "3293f850c51d9691f8cc45c4692eea15250b77f7567867397b55dda6fcd56574"
+  },
+  "authorization_scope": "one DMA batch; re-run emit-plan for another",
+  "recheck_exit_code_used": false
+}

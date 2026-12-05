@@ -1,0 +1,8 @@
+[2026-12-04T02:09:20-05:00] verify-live pre ACCEPT
+[2026-12-04T02:09:20-05:00] emit-plan GRANTED plan_sha256=5afda501a735cd9f2362b488c936e2d709073200fc2087f9c223ddfcf009fc78 rows=21
+flushed 128 MB on cpu 6 (check=0)
+[2026-12-04T02:09:21-05:00] stimulus: control busy loop pid=429510 cpu=4 cmd='bash -c while :; do :; done'
+[2026-12-04T02:09:24-05:00] board plan installed sha=5afda501a735cd9f2362b488c936e2d709073200fc2087f9c223ddfcf009fc78 (headerless)
+[2026-12-04T02:09:41-05:00] probe done 2026-12-04T02:09:24-05:00 .. 2026-12-04T02:09:41-05:00 rc=0 rows=79821 rounds=3801 targets=21
+[2026-12-04T02:09:41-05:00] verify-live post ACCEPT (holder alive across batch)
+[2026-12-04T02:09:43-05:00] batch complete -> /tmp/opencode/dma_measure_r005/rep3/control

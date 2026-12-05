@@ -117,8 +117,7 @@ def load_records(run_dir):
 def plot(records, summary, outdir):
     os.makedirs(outdir, exist_ok=True)
     valid = [r for r in records if classify(r)["valid_h"]]
-    fig, axes = plt.subplots(1, 2, figsize=(13, 5.5))
-    ax0, ax1 = axes
+    fig, ax0 = plt.subplots(figsize=(8.8, 5.0))
 
     # C RTT vs sample index
     for rec in valid:
@@ -144,18 +143,6 @@ def plot(records, summary, outdir):
     ax0.set_title("Cold C repeated reads (valid trials)")
     ax0.legend(fontsize=8)
 
-    # classification counts + H control
-    labels = ["all_miss", "first_miss_later_hit", "all_hit", "mixed",
-              "invalid_h"]
-    counts = [summary["class_counts_all"].get(x, 0) for x in labels]
-    colors = ["steelblue", "crimson", "orange", "gray", "darkred"]
-    ax1.bar(range(len(labels)), counts, color=colors)
-    ax1.set_xticks(range(len(labels)))
-    ax1.set_xticklabels(labels, rotation=20, ha="right", fontsize=8)
-    ax1.set_ylabel("trials")
-    ax1.set_title("Trial classification")
-    for i, v in enumerate(counts):
-        ax1.text(i, v, str(v), ha="center", va="bottom", fontsize=8)
     fig.tight_layout()
     fig.savefig(os.path.join(outdir, "repeat_rtt.png"), dpi=160)
     plt.close(fig)

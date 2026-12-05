@@ -1,0 +1,21 @@
+rep=rep2 group=attack probe_seconds=15
+probe_start=2026-12-04T02:07:48-05:00
+probe_end=2026-12-04T02:08:04-05:00
+plan=/tmp/opencode/dma_measure_r005/rep2/plans/plan_attack.txt
+plan_sha256=5afda501a735cd9f2362b488c936e2d709073200fc2087f9c223ddfcf009fc78
+board_plan=/tmp/plan_r004_rep2_attack.txt
+board_plan_sha256=5afda501a735cd9f2362b488c936e2d709073200fc2087f9c223ddfcf009fc78
+probe_csv=/tmp/opencode/dma_measure_r005/rep2/attack/probe.csv
+probe_rows=77007
+holder_pid=428439
+holder_starttime=16557508
+boot_id=e3aec935-5bac-431a-a3ce-f9a1f6b8826d
+manifest_sha256=3293f850c51d9691f8cc45c4692eea15250b77f7567867397b55dda6fcd56574
+stimulus_command=LD_LIBRARY_PATH=/home/riscv/nanoBench/reload_refresh taskset -c 5 /home/riscv/nanoBench/reload_refresh/sender_sync 127.0.0.1 1350 ; SC_IMG=/mnt/hugetlbfs/evset.img SC_NOFLUSH=1 HOP_THRESH=200 LD_LIBRARY_PATH=/home/riscv/nanoBench/reload_refresh taskset -c 4 /home/riscv/nanoBench/data/attack-hotspots-code/attack_sync_s0 pph /tmp/opencode/evset_r005.txt /tmp/opencode/flush_r005.txt 1000000 4
+attack_rows=734225
+attack_sha256=d85ad427b4f6a026ea03ab12f9057d17433a1d18c4f09de950d479e646c0c60b
+sender_sha256=fe6bb0c12540c333d063a2b8601df77fa08520077abbf7967d285699177d99af
+evset_sha256=0edb7e6296b9b355eb1c85e8668803eb56717a2e3df497da9e00949b82f5d93e
+flushset_sha256=6bf5498ab9624175e79a584770735375edf0609e9f77e0432c4935cd9d2851e3
+flush_llc_sha256=bbb9cf7b5c239dec0d564cac6e58542d7a60383fc1711f9e702d3a9a8e362995
+probe_script_sha256=7432596d95697e5bed12e2eba707a671950608f9edb0dcdb4e0cbc3a6ac62cfc

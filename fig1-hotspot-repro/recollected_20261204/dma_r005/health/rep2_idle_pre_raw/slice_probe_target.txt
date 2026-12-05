@@ -1,0 +1,31 @@
+opened 28 counters
+label=brep2_idle_pre va=0x7fc60ea01518 reps=100000
+  s0_cbox0  net=192 raw=12288 base=12096
+  s0_cbox1  net=-175 raw=11286 base=11461
+  s0_cbox2  net=10 raw=11243 base=11233
+  s0_cbox3  net=-13 raw=11083 base=11096
+  s0_cbox4  net=-77 raw=11854 base=11931
+  s0_cbox5  net=-13 raw=11445 base=11458
+  s0_cbox6  net=174 raw=12149 base=11975
+  s0_cbox7  net=64 raw=11432 base=11368
+  s0_cbox8  net=200186 raw=211818 base=11632
+  s0_cbox9  net=250 raw=12684 base=12434
+  s0_cbox10 net=96 raw=11619 base=11523
+  s0_cbox11 net=-91 raw=11841 base=11932
+  s0_cbox12 net=155 raw=10563 base=10408
+  s0_cbox13 net=508 raw=10538 base=10030
+  s1_cbox0  net=1227 raw=8899 base=7672
+  s1_cbox1  net=1449 raw=9355 base=7906
+  s1_cbox2  net=1202 raw=8831 base=7629
+  s1_cbox3  net=1103 raw=8614 base=7511
+  s1_cbox4  net=1214 raw=8985 base=7771
+  s1_cbox5  net=958 raw=8640 base=7682
+  s1_cbox6  net=1154 raw=8983 base=7829
+  s1_cbox7  net=1009 raw=9174 base=8165
+  s1_cbox8  net=1132 raw=9015 base=7883
+  s1_cbox9  net=996 raw=9065 base=8069
+  s1_cbox10 net=769 raw=8699 base=7930
+  s1_cbox11 net=725 raw=8899 base=8174
+  s1_cbox12 net=455 raw=7686 base=7231
+  s1_cbox13 net=573 raw=7645 base=7072
+argmax s0_cbox8 net=200186

@@ -1,0 +1,12 @@
+schema=dma_addr_gate/round003/ready/v1
+pid=428439
+starttime=16557508
+boot_id=e3aec935-5bac-431a-a3ce-f9a1f6b8826d
+manifest=/tmp/opencode/dma_measure_r005/rep2/gate/manifest.json
+manifest_sha256=3293f850c51d9691f8cc45c4692eea15250b77f7567867397b55dda6fcd56574
+generated_at=2026-12-04T02:07:18-05:00
+ready_written_at=2026-12-04T02:07:18-05:00
+max_age_seconds=900.0
+accepted=21/21
+hold_seconds=0.0
+authorization=verify-live only; recheck exit code is NOT an authorization

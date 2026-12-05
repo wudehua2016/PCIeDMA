@@ -1,0 +1,11 @@
+{
+  "requested_seconds": 0.0,
+  "interval_seconds": 1.0,
+  "samples": 73,
+  "mismatch_rows": 0,
+  "drift_rows": [],
+  "all_match": true,
+  "log_path": "/tmp/opencode/dma_measure_r005/rep3/gate/hold_stability.csv",
+  "first_wall": 1796368110.331456,
+  "last_wall": 1796368183.459693
+}

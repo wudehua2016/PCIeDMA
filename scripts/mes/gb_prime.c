@@ -203,6 +203,7 @@ int main(int argc, char **argv) {
         int is_flushprobe = (strncmp(mode, "flushprobe", 10) == 0);
         int is_flood1 = (strncmp(mode, "flood1", 6) == 0);
         int is_mes = (strncmp(mode, "mes", 3) == 0);
+        int is_touch = (strncmp(mode, "touch", 5) == 0);
         int is_seq = (strncmp(mode, "seq", 3) == 0);
         int is_flushonly = (strncmp(mode, "flushonly", 9) == 0);
         int is_floodonly = (strncmp(mode, "floodonly", 9) == 0);
@@ -608,6 +609,29 @@ int main(int argc, char **argv) {
                     }
                 }
                 last_age = tid;
+            }
+            do_flood = 0;
+        }
+        if (is_touch) {
+            /* touch: 对 touch_list.txt 里的每一行做 flush+access（真插入），
+               用于"阳性对照"——CPU 侧访问同 set 行应当驱逐原有行 */
+            static uint64_t last_touch = ~0ULL;
+            uint64_t tid = 0;
+            FILE *tf = fopen("/tmp/mes/touch_id.txt", "r");
+            if (tf) { fscanf(tf, "%llu", (unsigned long long *)&tid); fclose(tf); }
+            if (tid != last_touch) {
+                cline_t tl[64];
+                int tn = read_lines_checked("/tmp/mes/touch_list.txt", tl, 64,
+                                            vbase, GB_SIZE, r14_vbase, r14_size);
+                for (int i = 0; i < tn; i++) {
+                    flush_line((void *)tl[i].vaddr);
+                    maccess((void *)tl[i].vaddr);
+                }
+                _mm_mfence();
+                FILE *rf = fopen("/tmp/mes/touch_done.txt", "w");
+                if (rf) { fprintf(rf, "id=%llu n=%d\n",
+                                  (unsigned long long)tid, tn); fclose(rf); }
+                last_touch = tid;
             }
             do_flood = 0;
         }

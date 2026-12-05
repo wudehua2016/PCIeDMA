@@ -1,0 +1,8 @@
+[2026-12-04T02:05:59-05:00] verify-live pre ACCEPT
+[2026-12-04T02:05:59-05:00] emit-plan GRANTED plan_sha256=5afda501a735cd9f2362b488c936e2d709073200fc2087f9c223ddfcf009fc78 rows=21
+flushed 128 MB on cpu 6 (check=0)
+[2026-12-04T02:06:00-05:00] stimulus: none (idle)
+[2026-12-04T02:06:02-05:00] board plan installed sha=5afda501a735cd9f2362b488c936e2d709073200fc2087f9c223ddfcf009fc78 (headerless)
+[2026-12-04T02:06:19-05:00] probe done 2026-12-04T02:06:02-05:00 .. 2026-12-04T02:06:19-05:00 rc=0 rows=84105 rounds=4005 targets=21
+[2026-12-04T02:06:19-05:00] verify-live post ACCEPT (holder alive across batch)
+[2026-12-04T02:06:21-05:00] batch complete -> /tmp/opencode/dma_measure_r005/rep1/idle

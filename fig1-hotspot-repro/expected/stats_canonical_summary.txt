@@ -1,0 +1,140 @@
+dma_runs_r004 canonical statistics (corrected, round 005)
+========================================================================
+data root : /home/riscv/nanoBench/data/attack-hotspots-code/dma_runs_r004
+generator : analyze_dma_r004_v2.py  sha256=505a978c7ed14296eecafb8060de5fb0d439d1c97d5709601a5d9e1e068042cc
+generated : 2026-12-01T03:56:48
+recompute : python3 analyze_dma_r004_v2.py /home/riscv/nanoBench/data/attack-hotspots-code/dma_runs_r004
+raw input : repN/{idle,attack,control}/probe.csv (columns time,round,label,class,rtt)
+unit      : rtt is the board driver's 16 ns tick (tick_16ns in stats_canonical.csv).
+            No 'cycles' conversion is asserted anywhere in this layer.
+labels    : target (class code) + ev00..ev19 (class data) from repN/plans/plan_*.txt
+csv fields: label,class,group,rep,n,median,sd,mean,p05,p25,p75,p95,unit
+            median/mean/quantiles = that cell's raw RTT values (ticks);
+            sd = sample standard deviation (ddof=1) of that cell's raw values.
+
+Sample accounting (rows per repetition/group; every label has the same n)
+------------------------------------------------------------------------
+rep    group        rows rows/label
+rep1   idle        79233       3773
+rep1   attack      79233       3773
+rep1   control     89166       4246
+rep2   idle        98973       4713
+rep2   attack      83328       3968
+rep2   control     80451       3831
+rep3   idle        80892       3852
+rep3   attack      85785       4085
+rep3   control     87570       4170
+
+pooled rows/label: idle=12338  attack=11826  control=12247
+cross-check      : analysis/counts.txt and raw probe.csv agree 9/9 batches,
+                   analysis/summary.json per-group n agrees 63/63 cells.
+
+1. Per-line medians per repetition and per group (ticks)
+------------------------------------------------------------------------
+label    class  | rep1     idl   att   ctl | rep2     idl   att   ctl | rep3     idl   att   ctl | poolidle  poolatt  poolctl
+target   code   |          100    98    98 |          100    98    98 |          100    98    98 |      100       98       98
+ev00     data   |          101    95    99 |          101    95    99 |          101    95    99 |      101       95       99
+ev01     data   |          100    95    98 |          100    95    98 |          100    95    98 |      100       95       98
+ev02     data   |          100    95    99 |          101    95    99 |          101    95    99 |      101       95       99
+ev03     data   |          100    95    98 |          100    95    98 |          100    95    98 |      100       95       98
+ev04     data   |          101    95    99 |          101    95    99 |          100    95    99 |      101       95       99
+ev05     data   |          100    95    99 |          100    95    99 |          100    95    99 |      100       95       99
+ev06     data   |          101    95    99 |          101    95    99 |          101    94    99 |      101       95       99
+ev07     data   |          100    95    98 |          100    95    98 |          100    95    98 |      100       95       98
+ev08     data   |          101    95    99 |          100    95    99 |          100    95    99 |      100       95       99
+ev09     data   |          100    95    98 |          100    95    98 |          100    95    98 |      100       95       98
+ev10     data   |          101    95    99 |          101    95    99 |          100    95    99 |      101       95       99
+ev11     data   |          100    95    98 |          100    94    98 |          100    95    98 |      100       95       98
+ev12     data   |          101    94    99 |          100    95    99 |          100    95    99 |      100       95       99
+ev13     data   |          101    94    99 |          101    95    99 |          100    94    99 |      101       94       99
+ev14     data   |          100    95    98 |          100    95    98 |          100    95    98 |      100       95       98
+ev15     data   |          100    95    99 |          101    95    99 |          100    95    99 |      100       95       99
+ev16     data   |          100    95    98 |          100    95    98 |          100    95    98 |      100       95       98
+ev17     data   |          101    95    99 |          101    95    99 |          100    95    99 |      101       95       99
+ev18     data   |          100    95    98 |          100    95    98 |          100    95    98 |      100       95       98
+ev19     data   |          100    95    98 |          100    95    98 |          100    95    98 |      100       95       98
+
+2. Canonical baseline and offsets, median-based
+   value = median over the 3 independent reps of that rep's per-line median;
+   sd    = sample sd over the same 3 values (not the within-probe sample sd).
+------------------------------------------------------------------------
+label    class  |    idle med+-sd     att med+-sd    ctrl med+-sd |    att-idle+-sd   ctrl-idle+-sd
+target   code   |  100.00 +-  0.00   98.00 +-  0.00   98.00 +-  0.00 |   -2.00 +-  0.00   -2.00 +-  0.00
+ev00     data   |  101.00 +-  0.00   95.00 +-  0.00   99.00 +-  0.00 |   -6.00 +-  0.00   -2.00 +-  0.00
+ev01     data   |  100.00 +-  0.00   95.00 +-  0.00   98.00 +-  0.00 |   -5.00 +-  0.00   -2.00 +-  0.00
+ev02     data   |  101.00 +-  0.58   95.00 +-  0.00   99.00 +-  0.00 |   -6.00 +-  0.58   -2.00 +-  0.58
+ev03     data   |  100.00 +-  0.00   95.00 +-  0.00   98.00 +-  0.00 |   -5.00 +-  0.00   -2.00 +-  0.00
+ev04     data   |  101.00 +-  0.58   95.00 +-  0.00   99.00 +-  0.00 |   -6.00 +-  0.58   -2.00 +-  0.58
+ev05     data   |  100.00 +-  0.00   95.00 +-  0.00   99.00 +-  0.00 |   -5.00 +-  0.00   -1.00 +-  0.00
+ev06     data   |  101.00 +-  0.00   95.00 +-  0.58   99.00 +-  0.00 |   -6.00 +-  0.58   -2.00 +-  0.00
+ev07     data   |  100.00 +-  0.00   95.00 +-  0.00   98.00 +-  0.00 |   -5.00 +-  0.00   -2.00 +-  0.00
+ev08     data   |  100.00 +-  0.58   95.00 +-  0.00   99.00 +-  0.00 |   -5.00 +-  0.58   -1.00 +-  0.58
+ev09     data   |  100.00 +-  0.00   95.00 +-  0.00   98.00 +-  0.00 |   -5.00 +-  0.00   -2.00 +-  0.00
+ev10     data   |  101.00 +-  0.58   95.00 +-  0.00   99.00 +-  0.00 |   -6.00 +-  0.58   -2.00 +-  0.58
+ev11     data   |  100.00 +-  0.00   95.00 +-  0.29   98.00 +-  0.00 |   -5.00 +-  0.29   -2.00 +-  0.00
+ev12     data   |  100.00 +-  0.58   95.00 +-  0.58   99.00 +-  0.00 |   -5.00 +-  1.15   -1.00 +-  0.58
+ev13     data   |  101.00 +-  0.58   94.00 +-  0.58   99.00 +-  0.00 |   -6.00 +-  0.58   -2.00 +-  0.58
+ev14     data   |  100.00 +-  0.00   95.00 +-  0.00   98.00 +-  0.00 |   -5.00 +-  0.00   -2.00 +-  0.00
+ev15     data   |  100.00 +-  0.58   95.00 +-  0.00   99.00 +-  0.00 |   -5.00 +-  0.58   -1.00 +-  0.58
+ev16     data   |  100.00 +-  0.00   95.00 +-  0.00   98.00 +-  0.00 |   -5.00 +-  0.00   -2.00 +-  0.00
+ev17     data   |  101.00 +-  0.58   95.00 +-  0.00   99.00 +-  0.00 |   -6.00 +-  0.58   -2.00 +-  0.58
+ev18     data   |  100.00 +-  0.00   95.00 +-  0.00   98.00 +-  0.00 |   -5.00 +-  0.00   -2.00 +-  0.00
+ev19     data   |  100.00 +-  0.00   95.00 +-  0.00   98.00 +-  0.00 |   -5.00 +-  0.00   -2.00 +-  0.00
+
+3. Canonical offsets, mean-based (finer than integer medians)
+   per-rep offset = mean(rtt_attack) - mean(rtt_idle) on the same rep;
+   table value   = median over the 3 reps, sd = sample sd over the 3 reps.
+------------------------------------------------------------------------
+label    class  |   idle mean+-sd    att mean+-sd   ctrl mean+-sd |    att-idle+-sd |   ctrl-idle+-sd
+target   code   | 100.414 +- 0.108  97.706 +- 0.050  98.773 +- 0.008 |  -2.708 +- 0.058 |  -1.628 +- 0.112
+ev00     data   | 100.869 +- 0.075  94.765 +- 0.273  99.159 +- 0.013 |  -6.092 +- 0.310 |  -1.710 +- 0.088
+ev01     data   | 100.381 +- 0.033  95.272 +- 0.540  98.753 +- 0.058 |  -5.109 +- 0.571 |  -1.628 +- 0.090
+ev02     data   | 100.930 +- 0.129  94.608 +- 0.103  99.172 +- 0.063 |  -6.329 +- 0.063 |  -1.758 +- 0.192
+ev03     data   | 100.442 +- 0.061  94.707 +- 0.243  98.763 +- 0.058 |  -5.707 +- 0.275 |  -1.733 +- 0.061
+ev04     data   | 100.929 +- 0.133  94.573 +- 0.008  99.141 +- 0.056 |  -6.351 +- 0.129 |  -1.717 +- 0.162
+ev05     data   | 100.854 +- 0.083  94.577 +- 0.061  99.131 +- 0.037 |  -6.266 +- 0.124 |  -1.737 +- 0.103
+ev06     data   | 100.911 +- 0.012  94.555 +- 0.015  99.146 +- 0.027 |  -6.355 +- 0.027 |  -1.786 +- 0.030
+ev07     data   | 100.458 +- 0.113  94.571 +- 0.032  98.800 +- 0.060 |  -5.838 +- 0.128 |  -1.594 +- 0.142
+ev08     data   | 100.923 +- 0.059  94.558 +- 0.010  99.129 +- 0.021 |  -6.360 +- 0.051 |  -1.766 +- 0.055
+ev09     data   | 100.528 +- 0.064  94.557 +- 0.022  98.807 +- 0.029 |  -5.936 +- 0.055 |  -1.701 +- 0.042
+ev10     data   | 100.954 +- 0.015  94.553 +- 0.011  99.126 +- 0.026 |  -6.407 +- 0.006 |  -1.827 +- 0.041
+ev11     data   | 100.449 +- 0.061  94.550 +- 0.025  98.865 +- 0.069 |  -5.859 +- 0.064 |  -1.623 +- 0.107
+ev12     data   | 100.909 +- 0.088  94.561 +- 0.016  99.212 +- 0.038 |  -6.348 +- 0.076 |  -1.740 +- 0.068
+ev13     data   | 100.951 +- 0.103  94.551 +- 0.020  99.196 +- 0.035 |  -6.423 +- 0.114 |  -1.815 +- 0.112
+ev14     data   | 100.404 +- 0.042  94.554 +- 0.007  98.754 +- 0.040 |  -5.843 +- 0.040 |  -1.652 +- 0.053
+ev15     data   | 100.996 +- 0.102  94.557 +- 0.016  99.183 +- 0.066 |  -6.439 +- 0.088 |  -1.905 +- 0.114
+ev16     data   | 100.455 +- 0.135  94.542 +- 0.010  98.863 +- 0.071 |  -5.920 +- 0.128 |  -1.611 +- 0.094
+ev17     data   | 100.910 +- 0.046  94.563 +- 0.014  99.131 +- 0.048 |  -6.337 +- 0.044 |  -1.779 +- 0.089
+ev18     data   | 100.516 +- 0.073  94.545 +- 0.014  98.806 +- 0.016 |  -5.974 +- 0.063 |  -1.709 +- 0.089
+ev19     data   | 100.418 +- 0.118  94.543 +- 0.018  98.749 +- 0.024 |  -5.844 +- 0.125 |  -1.650 +- 0.116
+
+4. Target and 20-line eviction-set summary
+------------------------------------------------------------------------
+target cT[1350] (class=code):
+  median-based offsets: attack-idle -2.000 +- 0.000 ; control-idle -2.000 +- 0.000
+  mean-based offsets  : attack-idle -2.708 +- 0.058 ; control-idle -1.628 +- 0.112
+20 eviction lines (ev00..ev19, class=data):
+  mean-based attack-idle per-line values: median -6.179, min -6.439, max -5.109
+  mean-based control-idle per-line values: median -1.725, min -1.905, max -1.594
+  per-line across-rep sd: attack-idle max 0.571, control-idle max 0.192
+  median-based attack-idle per-line values: median -5.000 (range -6.000 .. -5.000)
+  median-based control-idle per-line values: median -2.000 (range -2.000 .. -1.000)
+  lines with attack-idle < 0: 20/20 ; lines with |attack-idle| > |control-idle|: 20/20
+  lines with attack-idle < control-idle (more negative): 20/20
+
+5. Verification performed by this run (all passed before writing)
+------------------------------------------------------------------------
+  raw probe rows -> counts.txt      : 9/9 batches
+  raw probe cells -> per_line.csv   : 189/189 rows (n,median,mean,sd,p05,p25,p75,p95)
+  raw probe cells -> offsets.csv    : 63/63 rows (medians and means)
+  raw probe cells -> summary.json   : 63/63 per-group n
+  no DMA read performed by this script; no raw file rewritten.
+
+6. Control group definition
+------------------------------------------------------------------------
+  control = one `taskset -c 4 bash -c 'while :; do :; done'` busy loop on the
+  attacker's socket-0 core, under the same fresh holder, cold-LLC flush and DMA
+  probe as the other groups; it never touches evset0.img or the target line.
+  idle    = no injected CPU-4/CPU-5 stimulus, but the fresh gate holder (CPU 6)
+            and the pre-probe flush_llc sweep (CPU 6) are present, as in every group.
+  See control_definition.txt.

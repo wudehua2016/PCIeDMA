@@ -1,0 +1,1 @@
+mode=pph cpu=4 target=0x7f7941068518 set[0]=0x7f79403a9500 flush[0]=0x7f7938e19500

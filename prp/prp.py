@@ -29,15 +29,16 @@ def load_pool(path, n, t_off):
 
 
 class Rec:
-    """记录 (算法, 轮次, 候选集大小)，用于画曲线"""
+    """记录 (run, 算法, 轮次, 候选集大小)，用于画曲线"""
 
-    def __init__(self):
+    def __init__(self, run=0):
         self.rows = []
+        self.run = run
 
     def add(self, algo, rnd, size, note='', accepted=None):
         if accepted is None:
             accepted = size
-        self.rows.append((algo, rnd, size, note, accepted))
+        self.rows.append((self.run, algo, rnd, size, note, accepted))
 
 
 def evicts(prober, s, reps, thresh=0.5, min_valid=4):
@@ -139,14 +140,16 @@ def main():
     ap.add_argument('--pool-map', default='/home/riscv/PCIeDMA/results/cbox_1200.csv')
     ap.add_argument('--out', default='/home/riscv/PCIeDMA/prp/results/prp.csv')
     ap.add_argument('--max-rounds', type=int, default=400)
+    ap.add_argument('--repeats', type=int, default=1, help='每个算法重复几次（独立运行）')
     a = ap.parse_args()
 
     pool, sl = load_pool(a.pool_map, a.pool, a.target)
-    print('目标 T=0x%x  slice=%d  候选池 %d 条' % (a.target, sl, len(pool)))
+    print('目标 T=0x%x  slice=%d  候选池 %d 条  重复 %d 次'
+          % (a.target, sl, len(pool), a.repeats))
 
     pr = Prober(a.target)
 
-    # ---- S1：候选组装 + 验证整池能驱逐 T ----
+    # ---- S1：整池能否驱逐 T（只验一次）----
     t0 = time.time()
     ok = evicts(pr, pool, a.reps)
     print('S1 整池能否驱逐 T: %s  (%.1fs)' % (ok, time.time() - t0))
@@ -155,22 +158,36 @@ def main():
         pr.close()
         return 1
 
-    rec = Rec()
-    t0 = time.time()
-    s_prp, r_prp = run_prp(pr, pool, a.reps, a.rank_rounds, rec, a.max_rounds)
-    t_prp = time.time() - t0
-    print('PRP      : %d 条, %d 轮, %.1fs' % (len(s_prp), r_prp, t_prp))
+    all_rows = []
+    summary = {'PRP': [], 'Probe+Prune': []}
+    for run in range(a.repeats):
+        rec = Rec(run)
+        t0 = time.time()
+        s_prp, r_prp = run_prp(pr, pool, a.reps, a.rank_rounds, rec, a.max_rounds)
+        t_prp = time.time() - t0
+        t0 = time.time()
+        s_base, r_base = run_baseline(pr, pool, a.reps, rec, a.max_rounds)
+        t_base = time.time() - t0
+        summary['PRP'].append((len(s_prp), r_prp, t_prp))
+        summary['Probe+Prune'].append((len(s_base), r_base, t_base))
+        print('  run %d: PRP %d 条/%d 轮 (%.1fs)   baseline %d 条/%d 轮 (%.1fs)'
+              % (run, len(s_prp), r_prp, t_prp, len(s_base), r_base, t_base))
+        all_rows.extend(rec.rows)
 
-    t0 = time.time()
-    s_base, r_base = run_baseline(pr, pool, a.reps, rec, a.max_rounds)
-    t_base = time.time() - t0
-    print('基线     : %d 条, %d 轮, %.1fs' % (len(s_base), r_base, t_base))
+    for algo in ('PRP', 'Probe+Prune'):
+        v = summary[algo]
+        if v:
+            sizes = [x[0] for x in v]
+            rnds = [x[1] for x in v]
+            print('%s: 集合 %d-%d (中位 %d)  轮数 %d-%d (中位 %d)'
+                  % (algo, min(sizes), max(sizes), sorted(sizes)[len(sizes)//2],
+                     min(rnds), max(rnds), sorted(rnds)[len(rnds)//2]))
 
     os.makedirs(os.path.dirname(a.out), exist_ok=True)
     with open(a.out, 'w', newline='') as f:
         w = csv.writer(f)
-        w.writerow(['algo', 'round', 'candidate_size', 'note', 'accepted'])
-        for r in rec.rows:
+        w.writerow(['run', 'algo', 'round', 'candidate_size', 'note', 'accepted'])
+        for r in all_rows:
             w.writerow(r)
     print('写出', a.out)
     pr.close()
