@@ -314,6 +314,7 @@ CPU 的百分比会随频率 / LLC hit latency 漂移；这是方法本身的不
 | `fig_same_set_cpu_vs_dma.png/.pdf` | 2 面板图（单 target） |
 | `probe40_out_hot12/fig_probe40_hist.png/.pdf` | 40 地址 12-hot fresh-state 的 2 面板分布图 |
 | `probe40_out_hot12/fig_probe40_seq_hist.png/.pdf` | 40 地址 12-hot sequential scan 的 2 面板分布图 |
+| `probe40_out_hot12/fig_probe40_seq_hist_singlecol.png/.pdf` | 单栏版（上下堆叠，3.4×4.8 in） |
 | `summary.md` | 生成的数值摘要 |
 
 ## 8. Caveats
@@ -405,9 +406,13 @@ python3 plot_probe40_hist.py --out-dir probe40_out_hot12 --mode seq
 输出：
 
 ```
-probe40_out_hot12/fig_probe40_hist.png/.pdf       # fresh
-probe40_out_hot12/fig_probe40_seq_hist.png/.pdf   # sequential
+probe40_out_hot12/fig_probe40_hist.png/.pdf               # fresh, 2 面板横排
+probe40_out_hot12/fig_probe40_seq_hist.png/.pdf           # sequential, 2 面板横排
+probe40_out_hot12/fig_probe40_seq_hist_singlecol.png/.pdf # sequential, 上下堆叠，单栏
 ```
+
+单栏版是 **3.4×4.8 in**、上下两行、共享底部图例，字体 8.2/7.8/7.0/6.4，
+适合双栏论文的单独一栏；`reproduce_probe40_12hot.sh` 会一并生成。
 
 ### 9.3 判读
 

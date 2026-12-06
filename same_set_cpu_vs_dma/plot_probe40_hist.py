@@ -189,7 +189,7 @@ def plot_seq_hist(out_dir):
             fontsize=6.2, color="0.3", ha="left")
     ax.set_yscale("log")
     ax.set_xlabel("CPU rdtscp load latency (cycles)")
-    ax.set_ylabel("trials (log)")
+    ax.set_ylabel("trials")
     ax.set_title(f"(a) Sequential scan: CPU (err {cpu_err:.2f}%)",
                  fontsize=7.8, pad=4)
     ax.legend(fontsize=5.8, loc="upper right")
@@ -226,6 +226,61 @@ def plot_seq_hist(out_dir):
     print("wrote", png, pdf)
 
 
+def plot_seq_hist_singlecol(out_dir):
+    """Single-column (stacked) version of the sequential-scan histogram."""
+    out = Path(out_dir)
+    cpu_hot, cpu_cold, n_hot, n_cold, scans = load_scan_cpu(out / "scan_cpu.csv")
+    dma_hot, dma_cold, dn_hot, dn_cold, dscans = load_scan_dma(out / "scan_dma.csv")
+    cpu_err = err(cpu_hot, cpu_cold, 200)
+    dma_err = err(dma_hot, dma_cold, 98)
+
+    fig, axes = plt.subplots(2, 1, figsize=(3.4, 4.8),
+                             gridspec_kw={"hspace": 0.45})
+    ax = axes[0]
+    bins = np.linspace(0, 600, 61)
+    ax.hist(cpu_hot, bins=bins, color=BLUE, alpha=0.75, label="hot")
+    ax.hist(cpu_cold, bins=bins, color=ORANGE, alpha=0.60, label="cold")
+    ax.axvline(200, color="0.3", ls="--", lw=0.8)
+    ax.text(205, ax.get_ylim()[1] * 0.72, "threshold 200",
+            fontsize=5.6, color="0.3", ha="left",
+            bbox=dict(facecolor="white", edgecolor="none", pad=0.4, alpha=0.85))
+    ax.set_yscale("log")
+    ax.set_xlabel("CPU rdtscp load latency (cycles)", fontsize=7.8)
+    ax.set_ylabel("trials (log)", fontsize=7.8)
+    ax.set_title(f"(a) CPU sequential scan (err {cpu_err:.2f}%)",
+                 fontsize=7.8, pad=3)
+    ax.tick_params(labelsize=7.0)
+    ax.grid(alpha=0.2, axis="y")
+
+    ax = axes[1]
+    bins = np.arange(92, 106, 0.5)
+    ax.hist(dma_hot, bins=bins, color=BLUE, alpha=0.75, label="hot")
+    ax.hist(dma_cold, bins=bins, color=ORANGE, alpha=0.60, label="cold")
+    ax.axvline(98, color="0.3", ls="--", lw=0.8)
+    ax.text(98.2, ax.get_ylim()[1] * 0.72, "threshold 98",
+            fontsize=5.6, color="0.3", ha="left",
+            bbox=dict(facecolor="white", edgecolor="none", pad=0.4, alpha=0.85))
+    ax.set_xlabel("PCIe-DMA RTT (ticks, K=1/address)", fontsize=7.8)
+    ax.set_ylabel("trials", fontsize=7.8)
+    ax.set_title(f"(b) PCIe DMA K=1 (err {dma_err:.2f}%)",
+                 fontsize=7.8, pad=3)
+    ax.tick_params(labelsize=7.0)
+    ax.grid(alpha=0.2, axis="y")
+
+    handles, _ = axes[0].get_legend_handles_labels()
+    labels = [f"hot ({n_hot} addresses)", f"cold ({n_cold} addresses)"]
+    fig.legend(handles, labels, loc="lower center", ncol=2,
+               fontsize=6.4, frameon=False, bbox_to_anchor=(0.5, 0.055))
+    fig.subplots_adjust(left=0.15, right=0.97, top=0.96, bottom=0.20)
+
+    png = out / "fig_probe40_seq_hist_singlecol.png"
+    pdf = out / "fig_probe40_seq_hist_singlecol.pdf"
+    fig.savefig(png, dpi=600, bbox_inches="tight")
+    fig.savefig(pdf, bbox_inches="tight")
+    plt.close(fig)
+    print("wrote", png, pdf)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out-dir", default=str(HERE / "probe40_out"))
@@ -237,6 +292,7 @@ def main():
         plot_hist(out)
     if args.mode in ("seq", "both"):
         plot_seq_hist(out)
+        plot_seq_hist_singlecol(out)
 
 if __name__ == "__main__":
     main()

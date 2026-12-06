@@ -1,0 +1,15 @@
+{
+  "dataset": "/home/riscv/PCIeDMA/clean6-repro-20261206/data",
+  "prefix": "timeseries6",
+  "target_tp": 12,
+  "target_n": 12,
+  "fast_tp": 3,
+  "fast_n": 3,
+  "stack_tp": 9,
+  "stack_n": 9,
+  "strict_fp": 4,
+  "benign_n": 15,
+  "strict_fp_no_mmap": 1,
+  "no_mmap_n": 12,
+  "cand_fp": 3
+}

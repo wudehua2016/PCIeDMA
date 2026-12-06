@@ -1,0 +1,21 @@
+{'tcache': 3, 'unlink': 3, 'spirit': 3, 'largebin': 3, 'fastbin': 3, 'stack01': 3, 'stack02': 3, 'overflow1': 3, 'idle': 3, 'benign': 3, 'benign_fb': 3, 'busy': 3, 'busy_mmap': 3}
+per-case:
+  tcache     n=3 alloc=92 bin=28 heap=35 target=39 -> heap_target
+  unlink     n=3 alloc=49 bin=33 heap=35 target=51 -> heap_target
+  spirit     n=3 alloc=65 bin=33 heap=47 target=45 -> heap_target
+  largebin   n=3 alloc=45 bin=33 heap=46 target=47 -> heap_target
+  fastbin    n=3 alloc=83 bin=1 heap=30 target=0 -> calloc_path
+  stack01    n=3 alloc=0 bin=45 heap=0 target=0 -> stack
+  stack02    n=3 alloc=0 bin=13 heap=0 target=0 -> stack
+  overflow1  n=3 alloc=0 bin=10 heap=0 target=0 -> stack
+  idle       n=3 alloc=0 bin=0 heap=0 target=0 -> idle
+  benign     n=3 alloc=98 bin=43 heap=27 target=0 -> malloc
+  benign_fb  n=3 alloc=72 bin=0 heap=23 target=0 -> calloc_path
+  busy       n=3 alloc=0 bin=11 heap=0 target=0 -> stack
+  busy_mmap  n=3 alloc=0 bin=0 heap=0 target=34 -> heap_target
+target 12 / 12 fast 3 / 3 stack 9 / 9 strict_fp 4 / 15 cand_fp 3
+sweep [(0.003, 9, 9, 0, 3, 4, 12), (0.005, 9, 9, 0, 3, 4, 12), (0.01, 9, 9, 0, 3, 4, 12), (0.02, 8, 9, 0, 3, 4, 12), (0.03, 8, 9, 0, 3, 4, 12), (0.05, 7, 9, 0, 3, 4, 12)]
+wrote /home/riscv/PCIeDMA/clean6-repro-20261206/figs/clean_hotspot_zh.pdf
+wrote /home/riscv/PCIeDMA/clean6-repro-20261206/figs/clean_hotspot_zh.png
+wrote /home/riscv/PCIeDMA/clean6-repro-20261206/data/CLEAN_HOTSPOT_RESULTS.md
+wrote /home/riscv/PCIeDMA/clean6-repro-20261206/analysis/clean6_check.json

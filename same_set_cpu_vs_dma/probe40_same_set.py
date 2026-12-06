@@ -320,8 +320,8 @@ def make_plot(fresh_cpu, fresh_dma, scan_cpu, scan_dma, out_dir):
     ax.set_title(f"(c) {N_HOT} hot lines after the 40-address scan", fontsize=8.0, pad=4)
     ax.grid(alpha=0.2, axis="y")
 
-    fig.suptitle("40 same-set addresses (set 6 / slice 8), 20-way LLC",
-                 fontsize=9.2, y=1.00)
+    #fig.suptitle("40 same-set addresses (set 6 / slice 8), 20-way LLC",
+    #             fontsize=9.2, y=1.00)
     png = out_dir / "fig_probe40_same_set.png"
     pdf = out_dir / "fig_probe40_same_set.pdf"
     fig.savefig(png, dpi=300, bbox_inches="tight")
@@ -372,6 +372,11 @@ def make_hist(out):
         plot_probe40_hist.plot_seq_hist(out)
     except Exception as e:
         print("warning: sequential histogram plot failed:", e, flush=True)
+    try:
+        import plot_probe40_hist
+        plot_probe40_hist.plot_seq_hist_singlecol(out)
+    except Exception as e:
+        print("warning: single-column sequential histogram plot failed:", e, flush=True)
 
 
 def main():
