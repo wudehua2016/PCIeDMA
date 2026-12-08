@@ -241,9 +241,9 @@ def plot_seq_hist_singlecol(out_dir):
     ax.hist(cpu_hot, bins=bins, color=BLUE, alpha=0.75, label="hot")
     ax.hist(cpu_cold, bins=bins, color=ORANGE, alpha=0.60, label="cold")
     ax.axvline(200, color="0.3", ls="--", lw=0.8)
-    ax.text(205, ax.get_ylim()[1] * 0.72, "threshold 200",
-            fontsize=5.6, color="0.3", ha="left",
-            bbox=dict(facecolor="white", edgecolor="none", pad=0.4, alpha=0.85))
+    #ax.text(205, ax.get_ylim()[1] * 0.72, "threshold 200",
+    #        fontsize=5.6, color="0.3", ha="left",
+    #        bbox=dict(facecolor="white", edgecolor="none", pad=0.4, alpha=0.85))
     ax.set_yscale("log")
     ax.set_xlabel("CPU rdtscp load latency (cycles)", fontsize=7.8)
     ax.set_ylabel("trials (log)", fontsize=7.8)
@@ -257,9 +257,9 @@ def plot_seq_hist_singlecol(out_dir):
     ax.hist(dma_hot, bins=bins, color=BLUE, alpha=0.75, label="hot")
     ax.hist(dma_cold, bins=bins, color=ORANGE, alpha=0.60, label="cold")
     ax.axvline(98, color="0.3", ls="--", lw=0.8)
-    ax.text(98.2, ax.get_ylim()[1] * 0.72, "threshold 98",
-            fontsize=5.6, color="0.3", ha="left",
-            bbox=dict(facecolor="white", edgecolor="none", pad=0.4, alpha=0.85))
+    #ax.text(98.2, ax.get_ylim()[1] * 0.72, "threshold 98",
+    #        fontsize=5.6, color="0.3", ha="left",
+    #        bbox=dict(facecolor="white", edgecolor="none", pad=0.4, alpha=0.85))
     ax.set_xlabel("PCIe-DMA RTT (ticks, K=1/address)", fontsize=7.8)
     ax.set_ylabel("trials", fontsize=7.8)
     ax.set_title(f"(b) PCIe DMA K=1 (err {dma_err:.2f}%)",
